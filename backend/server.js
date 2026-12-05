@@ -8,6 +8,7 @@ import audioRoute from "./routes/audio.route.js";
 import resultsRoute from "./routes/results.route.js";
 import lexiconsRoute from "./routes/lexicons.route.js";
 import privateWordsRoute from "./routes/privateWords.route.js";
+import vocabularyWordsRoute from "./routes/vocabularyWords.route.js";
 
 const app = express();
 dotenv.config();
@@ -48,6 +49,7 @@ app.use("/api/audio", audioRoute);
 app.use("/api/results", resultsRoute);
 app.use("/api/lexicons", lexiconsRoute);
 app.use("/api/private-words", privateWordsRoute);
+app.use("/api/vocabulary-words", vocabularyWordsRoute);
 
 // Healthcheck route (simple DB + server check)
 app.get("/health", async (req, res) => {
