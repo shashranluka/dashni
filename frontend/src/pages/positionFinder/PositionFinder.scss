@@ -1,0 +1,118 @@
+.position-finder {
+  padding: 30px 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+
+  h1 {
+    text-align: center;
+    color: #333;
+    margin-bottom: 30px;
+  }
+
+  .finder-container {
+    display: flex;
+    gap: 30px;
+
+    @media (max-width: 1024px) {
+      flex-direction: column;
+    }
+  }
+
+  .image-section {
+    flex: 1;
+
+    p {
+      font-size: 1.2rem;
+      font-weight: bold;
+      margin-bottom: 15px;
+      color: #1976d2;
+    }
+
+    .image-wrapper {
+      position: relative;
+      width: 100%;
+      cursor: crosshair;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+
+      img {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+
+      .marker {
+        position: absolute;
+        width: 40px;
+        height: 40px;
+        background: rgba(76, 175, 80, 0.9);
+        border: 2px solid white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        font-size: 18px;
+        transform: translate(-50%, -50%);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      }
+    }
+  }
+
+  .code-section {
+    flex: 1;
+    background: #f5f5f5;
+    padding: 20px;
+    border-radius: 8px;
+    border-left: 4px solid #2196f3;
+
+    h3 {
+      margin-top: 0;
+      color: #333;
+    }
+
+    pre {
+      background: white;
+      padding: 15px;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      border: 1px solid #ddd;
+    }
+
+    button {
+      background: #2196f3;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      margin-bottom: 20px;
+
+      &:hover {
+        background: #1976d2;
+      }
+    }
+
+    .positions-list {
+      background: white;
+      padding: 15px;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+
+      h4 {
+        margin-top: 0;
+        color: #333;
+      }
+
+      p {
+        margin: 8px 0;
+        font-family: monospace;
+        color: #555;
+      }
+    }
+  }
+}

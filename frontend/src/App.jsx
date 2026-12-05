@@ -16,6 +16,8 @@ import LexiconSearchPage from "./pages/lexiconSearch/LexiconSearchPage";
 import MyWords from "./pages/myWords/MyWords";
 import AddWords from "./pages/addWords/AddWords";
 import RequirePrivateContributor from "./components/RequirePrivateContributor/RequirePrivateContributor";
+import TushetiConstruction from "./pages/tushetiConstruction/TushetiConstruction";
+import PositionFinder from "./pages/positionFinder/PositionFinder";
 import NotFound from "./pages/notFound/NotFound";
 import { AuthProvider } from "./context/AuthContext";
 import "./App.scss";
@@ -59,6 +61,11 @@ function AppContent() {
             }
           />
           <Route path="/lexicon-search" element={<LexiconSearchPage />} />
+          <Route path="/tusheti-construction" element={<TushetiConstruction />} />
+          {/* კოორდინატების მოსაძებნი ხელსაწყო — მხოლოდ dev სერვერზე, production-ში არ ჩანს. */}
+          {import.meta.env.DEV && (
+            <Route path="/position-finder" element={<PositionFinder />} />
+          )}
           <Route
             path="/my-words"
             element={
