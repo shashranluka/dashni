@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import newRequest from "../../utils/newRequest";
+import TextLearning from "./TextLearning";
 // გვერდი სიტყვების დამატების გვერდის საერთო სტილებს იყენებს (add-words-*): სათაური, ბარათი, ცხრილი.
 import "../addWords/AddWords.scss";
 import "./MyTexts.scss";
@@ -28,6 +29,21 @@ const fetchAllTexts = async () => {
 // კოდი წასაკითხად: "across_the_lifespan" → "across the lifespan".
 const codeLabel = (code) => (code || "").replace(/_/g, " ");
 
+// „მზადაა“ — ტექსტის ყველა სასწავლი ჩანაწერი ნასწავლია; „დაწყებული“ — ნაწილი ნასწავლია.
+const isTextReady = (text) => text.learnable_count > 0 && text.learned_count === text.learnable_count;
+const isTextStarted = (text) => text.learned_count > 0 && !isTextReady(text);
+
+const PROGRESS_FILTERS = [
+  { value: "all", label: "ყველა", test: () => true },
+  { value: "started", label: "დაწყებული", test: isTextStarted },
+  { value: "ready", label: "მზადაა", test: isTextReady },
+];
+
+const STATUS_LABELS = {
+  learned: "ნასწავლი",
+  needs: "სასწავლი",
+};
+
 // ლექსიკონის ჩანაწერის ტიპი ნიშნად; ჩვეულებრივ ლექსიკას (general_vocabulary) ნიშანი არ სჭირდება.
 const entryTypeLabel = (entry) => {
   if (!entry.entry_type || entry.entry_type === "general_vocabulary") return null;
@@ -42,6 +58,7 @@ function MyTexts() {
   const [textsLoading, setTextsLoading] = useState(true);
   const [textsError, setTextsError] = useState("");
   const [search, setSearch] = useState("");
+  const [progressFilter, setProgressFilter] = useState("all");
 
   const [details, setDetails] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
@@ -49,6 +66,8 @@ function MyTexts() {
   const wordsRef = useRef(null);
   // ვიწრო ეკრანზე ახლად არჩეული ტექსტის სიტყვებამდე გადახვევა ჩატვირთვის შემდეგ უნდა მოხდეს.
   const scrollToWordsRef = useRef(false);
+  // შენახვის შემდეგ განახლების მოთხოვნები: ძველი (გვიან დაბრუნებული) პასუხი ახალს არ გადაფარავს.
+  const refreshSeqRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -103,12 +122,40 @@ function MyTexts() {
     wordsRef.current?.scrollIntoView({ block: "start" });
   }, [details, detailsError, detailsLoading]);
 
-  // სია კატეგორიებად (კოლექციის ფარგლებში), ძიებით სათაურსა და ეკრანის სახელში.
+  // სტატუსის შენახვის შემდეგ: არჩეული ტექსტის სიტყვები და სიის პროგრესი თავიდან
+  // (ერთი ჩანაწერი ბევრ ტექსტშია, ამიტომ სხვა ტექსტების პროგრესიც იცვლება).
+  const refreshProgress = useCallback(async (textId) => {
+    refreshSeqRef.current += 1;
+    const seq = refreshSeqRef.current;
+    const [detailsResult, textsResult] = await Promise.allSettled([
+      newRequest.get(`/texts/${encodeURIComponent(textId)}/words`),
+      fetchAllTexts(),
+    ]);
+    if (seq !== refreshSeqRef.current) return;
+    if (detailsResult.status === "fulfilled") {
+      const { data } = detailsResult.value;
+      // სხვა ტექსტზე გადასვლის შემდეგ მოსული პასუხი უგულებელყოფილია.
+      setDetails((prev) => (prev?.text?.id === data.text.id ? data : prev));
+    }
+    if (textsResult.status === "fulfilled") setTexts(textsResult.value);
+    if (detailsResult.status === "rejected" || textsResult.status === "rejected") {
+      throw new Error("სტატუსი შენახულია, მაგრამ პროგრესის განახლება ვერ მოხერხდა. განაახლე გვერდი.");
+    }
+  }, []);
+
+  const filterCounts = useMemo(
+    () => Object.fromEntries(PROGRESS_FILTERS.map((filter) => [filter.value, texts.filter(filter.test).length])),
+    [texts],
+  );
+
+  // სია კატეგორიებად (კოლექციის ფარგლებში), ძიებით სათაურსა და ეკრანის სახელში, პროგრესის ფილტრით.
   const groups = useMemo(() => {
     const query = search.trim().toLowerCase();
+    const progressTest = PROGRESS_FILTERS.find((filter) => filter.value === progressFilter).test;
     const collections = new Set(texts.map((text) => text.collection));
     const byGroup = new Map();
     for (const text of texts) {
+      if (!progressTest(text)) continue;
       if (query && !`${text.title} ${text.screen_label ?? ""}`.toLowerCase().includes(query)) continue;
       const key = `${text.collection}/${text.category ?? ""}`;
       if (!byGroup.has(key)) {
@@ -122,7 +169,7 @@ function MyTexts() {
       byGroup.get(key).texts.push(text);
     }
     return [...byGroup.values()];
-  }, [texts, search]);
+  }, [texts, search, progressFilter]);
 
   const handleSelect = (id) => {
     const isNarrow = window.matchMedia(NARROW_SCREEN_QUERY).matches;
@@ -144,7 +191,7 @@ function MyTexts() {
         <div>
           <span className="add-words-eyebrow">ტექსტები</span>
           <h1>ჩემი ტექსტები</h1>
-          <p>აირჩიე ტექსტი და ნახე მისი სიტყვები შენი ლექსიკონიდან: განმარტება, დონე და საწყისი ფორმა.</p>
+          <p>აირჩიე ტექსტი, ისწავლე მისი სიტყვები თამაშით და მერე წაიკითხე ტექსტი.</p>
         </div>
         <Link className="add-words-link" to="/add-texts">
           ტექსტების დამატება
@@ -162,6 +209,20 @@ function MyTexts() {
             aria-label="ტექსტის ძიება სათაურით"
           />
 
+          <div className="my-texts-filters" role="group" aria-label="პროგრესის ფილტრი">
+            {PROGRESS_FILTERS.map((filter) => (
+              <button
+                key={filter.value}
+                type="button"
+                className={progressFilter === filter.value ? "is-active" : ""}
+                aria-pressed={progressFilter === filter.value}
+                onClick={() => setProgressFilter(filter.value)}
+              >
+                {filter.label} <span>{filterCounts[filter.value]}</span>
+              </button>
+            ))}
+          </div>
+
           {textsLoading ? <p className="my-texts-note">ტექსტები იტვირთება…</p> : null}
           {textsError ? <p className="my-texts-note my-texts-error">{textsError}</p> : null}
           {!textsLoading && !textsError && texts.length === 0 ? (
@@ -170,7 +231,7 @@ function MyTexts() {
             </p>
           ) : null}
           {!textsLoading && texts.length > 0 && groups.length === 0 ? (
-            <p className="my-texts-note">ამ ძიებით ტექსტი ვერ მოიძებნა.</p>
+            <p className="my-texts-note">ამ ძიებით ან ფილტრით ტექსტი ვერ მოიძებნა.</p>
           ) : null}
 
           <div className="my-texts-groups">
@@ -182,6 +243,7 @@ function MyTexts() {
                 <ul>
                   {group.texts.map((item) => {
                     const isSelected = String(item.id) === selectedId;
+                    const isReady = isTextReady(item);
                     return (
                       <li key={item.id}>
                         <button
@@ -193,8 +255,16 @@ function MyTexts() {
                           <span className="my-texts-item-title">{item.title}</span>
                           <span className="my-texts-item-meta">
                             {item.kind !== "card" ? <span className="my-texts-kind">{item.kind}</span> : null}
-                            {item.word_count} სიტყვა
+                            {isReady ? <span className="my-texts-ready">მზადაა</span> : null}
+                            {item.learnable_count > 0
+                              ? `ნასწავლია ${item.learned_count} / ${item.learnable_count}`
+                              : `${item.word_count} სიტყვა`}
                           </span>
+                          {item.learnable_count > 0 ? (
+                            <span className="my-texts-progress-bar" aria-hidden="true">
+                              <span style={{ width: `${Math.round((item.learned_count / item.learnable_count) * 100)}%` }} />
+                            </span>
+                          ) : null}
                         </button>
                       </li>
                     );
@@ -237,6 +307,13 @@ function MyTexts() {
                 </div>
               )}
 
+              <TextLearning
+                key={text.id}
+                words={details.words}
+                readingPath={[codeLabel(text.category), text.title].filter(Boolean).join(" › ")}
+                onSaved={() => refreshProgress(text.id)}
+              />
+
               {details.words.length ? (
                 <div className="add-words-table-wrap my-texts-table-wrap">
                   <table>
@@ -245,6 +322,7 @@ function MyTexts() {
                         <th>სიტყვა</th>
                         <th>მეტყველების ნაწილი</th>
                         <th>დონე</th>
+                        <th>სტატუსი</th>
                         <th>განმარტება</th>
                         <th>საწყისი ფორმა</th>
                       </tr>
@@ -266,6 +344,17 @@ function MyTexts() {
                               ) : null}
                             </td>
                             <td className="my-texts-cell-level">{entry.level || "—"}</td>
+                            <td className="my-texts-cell-status">
+                              {entry.learnable ? (
+                                <span className={`my-texts-status is-${entry.status ?? "new"}`}>
+                                  {STATUS_LABELS[entry.status] ?? "ახალი"}
+                                </span>
+                              ) : (
+                                <span className="my-texts-muted" title="საკუთარი სახელი არ ისწავლება">
+                                  —
+                                </span>
+                              )}
+                            </td>
                             <td className="my-texts-cell-definition">{entry.definition}</td>
                             <td
                               className={`my-texts-cell-lemma${showLemma ? "" : " is-empty"}`}

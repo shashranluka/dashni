@@ -3,7 +3,8 @@ import { toDisplayText } from "../../utils/georgiaNormalize";
 import newRequest from "../../utils/newRequest";
 import "./AnkiLikeGame.scss";
 
-function AnkiLikeGame({ words, direction = "translation-to-word" }) {
+// onSaved (არასავალდებულო) — წარმატებული შენახვის შემდეგ გამოიძახება, მაგ. მშობელმა პროგრესი განაახლოს.
+function AnkiLikeGame({ words, direction = "translation-to-word", onSaved }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [displayWords, setDisplayWords] = useState([]);
   const [isGameFinished, setIsGameFinished] = useState(false);
@@ -38,6 +39,8 @@ function AnkiLikeGame({ words, direction = "translation-to-word" }) {
     try {
       const resolveWordId = (wordObj) => wordObj?.id ?? wordObj?.word_id;
       const resolveWordSource = (wordObj) => {
+        // ლექსიკონის ჩანაწერი (vocabulary_words), მაგ. „ჩემი ტექსტების“ გვერდიდან.
+        if (wordObj?.source === "vocabulary") return "vocabulary";
         if (wordObj?.source === "private") return "private";
         if (wordObj?.is_private === true) return "private";
         return "public";
@@ -77,6 +80,12 @@ function AnkiLikeGame({ words, direction = "translation-to-word" }) {
       console.log("Word status saved successfully");
 
       setSaveSuccess(true);
+      if (typeof onSaved === "function") {
+        onSaved({
+          learned_words: learnedWordsWithSource,
+          needs_learning_words: needsWordsWithSource,
+        });
+      }
     } catch (err) {
       setSaveError(err?.response?.data?.message || err.message);
     } finally {
