@@ -53,20 +53,20 @@ function Navbar() {
                         ჩემი სიტყვები
                       </Link>
                       <Link to="/add-texts" onClick={() => setOpen(false)}>
-                        ლექსიკონი და ტექსტები
+                        Lumosity-ს ლექსიკონი და ტექსტები
                       </Link>
                     </>
                   )}
                   {isEditorUser(currentUser) && (
                     <>
                       <Link to="/editor-page" onClick={() => setOpen(false)}>
-                        ტექსტების რედაქტირება
+                        ზღაპრის ტექსტის რედაქტირება
                       </Link>
                       <Link to="/add-lexicons" onClick={() => setOpen(false)}>
-                        ლექსიკონების დამატება
+                        დაუმუშავებელი ლექსიკონების დამატება
                       </Link>
                       <Link to="/lexicon-search" onClick={() => setOpen(false)}>
-                        ლექსიკონებში ძიება
+                        დაუმუშავებელ ლექსიკონებში ძიება
                       </Link>
                     </>
                   )}
