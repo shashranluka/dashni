@@ -1,5 +1,12 @@
 // ტექსტების გვერდის დამატებითი სტილები. საერთო სტილები AddWords.scss-შია (add-words-*).
 .add-texts-page {
+  .add-texts-totals {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 8px;
+  }
+
   .add-texts-total {
     flex: 0 0 auto;
     border: 1px solid #b8cbd8;
@@ -13,9 +20,23 @@
     }
   }
 
-  // წინასწარ ცხრილში ფაილის ყველა სვეტი ჩანს. გრძელი უჯრები (words, screen) „…“-ით მოკლდება,
-  // სრული მნიშვნელობა მაუსის მიტანისას ჩანს (title).
+  // წინასწარ ცხრილში ფაილის ყველა სვეტი და ყველა ჩანაწერი ჩანს. ცხრილს თავისი გადახვევა აქვს,
+  // სათაური ზემოთ რჩება. გრძელი უჯრები (words, screen) „…“-ით მოკლდება, სრული მნიშვნელობა title-შია.
   .add-texts-table-wrap {
+    max-height: 30rem;
+    overflow: auto;
+
+    // LexiconsForAdmin.scss-ის გლობალური `table { overflow: hidden }` sticky სათაურს თიშავს.
+    table {
+      overflow: visible;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
     th,
     td {
       max-width: 16rem;

@@ -53,7 +53,7 @@ function Navbar() {
                         ჩემი სიტყვები
                       </Link>
                       <Link to="/add-texts" onClick={() => setOpen(false)}>
-                        ტექსტების დამატება
+                        ლექსიკონი და ტექსტები
                       </Link>
                     </>
                   )}
