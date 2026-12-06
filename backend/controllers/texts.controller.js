@@ -340,6 +340,7 @@ export const bulkUpsertTexts = async (req, res, next) => {
       inserted,
       updated,
       skipped: rows.length - uniqueTexts.size,
+      word_keys: triples.length,
       missing_word_keys: missing.rowCount,
       missing_word_keys_sample: missing.rows
         .slice(0, MISSING_SAMPLE_SIZE)
@@ -362,7 +363,8 @@ export const bulkUpsertTexts = async (req, res, next) => {
 // ტექსტებს ისევე ამოწმებს, როგორც /bulk, ოღონდ ბაზაში არაფერს წერს (გვერდი შენახვამდე უშვებს).
 // 200-ით აბრუნებს: errors — ტექსტები, რომლებსაც /bulk უარყოფდა (ველები ან მშობელი);
 // missing_words — თითო ვალიდური ტექსტის სიტყვები, რომლებიც ლექსიკონში (vocabulary_words) ჯერ არ არის;
-// missing_word_keys — ასეთი განსხვავებული (ენა, სიტყვა, POS)-ის რაოდენობა. row მოთხოვნის რიგითი ნომერია (1-დან).
+// missing_word_keys — ასეთი განსხვავებული (ენა, სიტყვა, POS)-ის რაოდენობა; word_keys — შემოწმებული განსხვავებულის რაოდენობა.
+// row მოთხოვნის რიგითი ნომერია (1-დან).
 export const checkTexts = async (req, res, next) => {
   const userId = req.user?.id;
   if (!userId) {
@@ -404,6 +406,7 @@ export const checkTexts = async (req, res, next) => {
         ])
       : { rows: [] };
 
+    const wordKeys = new Set(items.map(([, language, word, partOfSpeech]) => JSON.stringify([language, `${word}|${partOfSpeech}`])));
     const languageByRow = new Map(entries.map(({ text, row }) => [row, text.language]));
     const missingByRow = new Map();
     const distinctMissing = new Set();
@@ -418,6 +421,7 @@ export const checkTexts = async (req, res, next) => {
       received: rows.length,
       errors,
       missing_words: [...missingByRow].map(([row, keys]) => ({ row, keys })),
+      word_keys: wordKeys.size,
       missing_word_keys: distinctMissing.size,
     });
   } catch (err) {

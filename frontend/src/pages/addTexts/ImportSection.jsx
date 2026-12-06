@@ -6,7 +6,8 @@ import { parseImportFile } from "./importFile";
 const MAX_SHOWN_ERRORS = 20;
 // ენის კოდის აკრეფისას ("სხვა") შემოწმება ყოველ ასოზე რომ არ გაეშვას.
 const CHECK_DELAY_MS = 400;
-const EMPTY_CHECK = { status: "idle", errors: new Map(), missing: new Map(), missingTotal: 0 };
+const EMPTY_CHECK = { status: "idle", errors: new Map(), missing: new Map(), missingTotal: 0, wordTotal: 0 };
+const CHECKING = { ...EMPTY_CHECK, status: "checking" };
 
 // ჩანაწერის მარტივი შემოწმება გაგზავნამდე. დეტალურ შემოწმებას სერვერი აკეთებს.
 const rowProblem = (row, resolvedLanguage, requiredFields, checkRow) => {
@@ -50,7 +51,7 @@ function ImportSection({
   const [rowErrors, setRowErrors] = useState([]);
   const [notice, setNotice] = useState("");
   const [result, setResult] = useState(null);
-  const [check, setCheck] = useState(EMPTY_CHECK);
+  const [checkState, setCheckState] = useState(EMPTY_CHECK);
   const fileInputRef = useRef(null);
 
   // ფაილის language სვეტი უპირატესია, ცარიელის შემთხვევაში ზემოთ არჩეული ენა გამოიყენება.
@@ -70,34 +71,44 @@ function ImportSection({
   const clientValidRows = useMemo(() => clientRows.filter((row) => !row.problem), [clientRows]);
 
   // შენახვამდე შემოწმება სერვერზე (ჩაწერის გარეშე). ძველი პასუხი (ფაილი ან ენა ამასობაში შეიცვალა) იგნორდება.
+  const needsCheck = Boolean(checkEndpoint) && clientValidRows.length > 0 && clientValidRows.length <= maxRows;
   useEffect(() => {
-    if (!checkEndpoint || !clientValidRows.length || clientValidRows.length > maxRows) {
-      setCheck(EMPTY_CHECK);
-      return undefined;
-    }
+    if (!needsCheck) return undefined;
     let cancelled = false;
-    setCheck({ ...EMPTY_CHECK, status: "checking" });
     const timer = setTimeout(async () => {
       try {
         const response = await newRequest.post(checkEndpoint, { rows: clientValidRows.map(toPayload) });
         if (cancelled) return;
         // სერვერის row მოთხოვნის რიგითი ნომერია (1-დან) → ცხრილის # ნომერი.
         const numberOf = (row) => clientValidRows[row - 1]?.number;
-        setCheck({
+        setCheckState({
           status: "done",
           errors: new Map(response.data.errors.map((item) => [numberOf(item.row), item.message])),
           missing: new Map(response.data.missing_words.map((item) => [numberOf(item.row), item.keys])),
           missingTotal: response.data.missing_word_keys,
+          wordTotal: response.data.word_keys,
+          forRows: clientValidRows,
+          forRefreshKey: refreshKey,
         });
       } catch {
-        if (!cancelled) setCheck({ ...EMPTY_CHECK, status: "failed" });
+        if (!cancelled) {
+          setCheckState({ ...EMPTY_CHECK, status: "failed", forRows: clientValidRows, forRefreshKey: refreshKey });
+        }
       }
     }, CHECK_DELAY_MS);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [checkEndpoint, clientValidRows, maxRows, toPayload, refreshKey]);
+  }, [needsCheck, checkEndpoint, clientValidRows, toPayload, refreshKey]);
+
+  // შედეგი მხოლოდ იმ ჩანაწერებსა და ლექსიკონის ვერსიაზე ვრცელდება, რომლისთვისაც გაკეთდა;
+  // ახალი ფაილის, ენის ან ლექსიკონის შემთხვევაში, ახალ პასუხამდე "შემოწმება მიმდინარეობს".
+  let check = EMPTY_CHECK;
+  if (needsCheck) {
+    const isCurrent = checkState.forRows === clientValidRows && checkState.forRefreshKey === refreshKey;
+    check = isCurrent ? checkState : CHECKING;
+  }
 
   const checkedRows = useMemo(
     () =>
@@ -111,6 +122,8 @@ function ImportSection({
   const validRows = useMemo(() => checkedRows.filter((row) => !row.problem), [checkedRows]);
   const rowsWithMissingWords = validRows.filter((row) => row.missingWords.length).length;
   const checking = check.status === "checking";
+  // შენახვამდე შემოწმების შეტყობინება; შენახვის შემდეგ მის ადგილს შენახვის შედეგი იკავებს.
+  const showCheckMessage = check.status === "done" && !saving && !result;
 
   const resetMessages = () => {
     setError("");
@@ -282,12 +295,19 @@ function ImportSection({
               </tbody>
             </table>
           </div>
-          {check.status === "done" && check.missingTotal && !saving ? (
+          {showCheckMessage && check.missingTotal ? (
             <div className="add-words-messages">
               <p className="add-texts-warning">
                 ლექსიკონს (vocabulary_words) ჯერ აკლია {check.missingTotal} სიტყვა {rowsWithMissingWords} ჩანაწერიდან.
                 ჯერ ლექსიკონი შეინახე, ან შეინახე მაინც: სიტყვებს მოგვიანებითაც დაამატებ. რომელი სიტყვები აკლია,
                 ცხრილის სტატუსზე მაუსის მიტანით ჩანს.
+              </p>
+            </div>
+          ) : null}
+          {showCheckMessage && !check.missingTotal && check.wordTotal ? (
+            <div className="add-words-messages">
+              <p className="add-words-success">
+                ლექსიკონში მოიძებნა ყველა სიტყვა: {check.wordTotal} სიტყვა {validRows.length} ჩანაწერიდან.
               </p>
             </div>
           ) : null}

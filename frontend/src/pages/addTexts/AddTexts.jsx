@@ -90,14 +90,23 @@ const textPayload = (row) => ({
   words: row.words,
 });
 
-// ტექსტების შენახვის შემდეგ: რამდენი სიტყვა არ არის ჯერ ლექსიკონში (გაფრთხილება, ტექსტები მაინც ინახება).
-const renderMissingWords = (result) =>
-  result.data?.missing_word_keys ? (
-    <p className="add-texts-warning">
-      ტექსტების {result.data.missing_word_keys} სიტყვა შენს ლექსიკონში (vocabulary_words) ჯერ არ არის.
-      ტექსტები მაინც შეინახა. მაგალითად: {result.data.missing_word_keys_sample.join(", ")}
+// ტექსტების შენახვის შემდეგ: რამდენი სიტყვა არ არის ჯერ ლექსიკონში (გაფრთხილება, ტექსტები მაინც ინახება)
+// ან, თუ ყველა მოიძებნა, ამის შეტყობინება.
+const renderWordCheck = (result) => {
+  if (result.data?.missing_word_keys) {
+    return (
+      <p className="add-texts-warning">
+        ტექსტების {result.data.missing_word_keys} სიტყვა შენს ლექსიკონში (vocabulary_words) ჯერ არ არის.
+        ტექსტები მაინც შეინახა. მაგალითად: {result.data.missing_word_keys_sample.join(", ")}
+      </p>
+    );
+  }
+  return result.data?.word_keys ? (
+    <p className="add-words-success">
+      ტექსტების ყველა სიტყვა ({result.data.word_keys}) ლექსიკონშია.
     </p>
   ) : null;
+};
 
 const vocabularyHelp = (
   <>
@@ -252,7 +261,7 @@ function AddTexts() {
         countLabel="ტექსტის"
         language={selectedLanguage}
         onSaved={loadTotals}
-        renderExtra={renderMissingWords}
+        renderExtra={renderWordCheck}
         checkEndpoint="/texts/check"
         refreshKey={vocabularyVersion}
       />
