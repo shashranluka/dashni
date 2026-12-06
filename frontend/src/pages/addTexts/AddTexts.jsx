@@ -36,10 +36,8 @@ const COLUMN_ALIASES = {
 };
 const REQUIRED_FIELDS = ["source_text_id", "collection", "slug", "title", "kind"];
 
-const countItems = (value, separator) =>
-  value.split(separator).filter((item) => item.trim()).length;
-
-// ფაილს სტრიქონებად ყოფს. აბრუნებს { rows }-ს ან { error }-ს (მაგ. აკლია სავალდებულო სვეტი).
+// ფაილს სტრიქონებად ყოფს. აბრუნებს { rows, columns }-ს ან { error }-ს (მაგ. აკლია სავალდებულო სვეტი).
+// columns ფაილის ცნობილი სვეტებია ფაილის რიგით და სახელით: წინასწარი ცხრილი ზუსტად მათ აჩვენებს.
 const parseTextsFile = (content) => {
   const lines = content
     .replace(/^\uFEFF/, "")
@@ -49,9 +47,13 @@ const parseTextsFile = (content) => {
 
   const delimiter = lines[0].includes("\t") ? "\t" : ",";
   const fieldIndexes = {};
+  const columns = [];
   parseDelimitedLine(lines[0], delimiter).forEach((cell, index) => {
     const field = COLUMN_ALIASES[cell.toLowerCase()];
-    if (field && fieldIndexes[field] === undefined) fieldIndexes[field] = index;
+    if (field && fieldIndexes[field] === undefined) {
+      fieldIndexes[field] = index;
+      columns.push({ header: cell, field });
+    }
   });
   const missing = REQUIRED_FIELDS.filter((field) => fieldIndexes[field] === undefined);
   if (missing.length) {
@@ -66,7 +68,7 @@ const parseTextsFile = (content) => {
     }
     return row;
   });
-  return rows.length ? { rows } : { error: "ფაილში სათაურის გარდა სტრიქონი არ არის" };
+  return rows.length ? { rows, columns } : { error: "ფაილში სათაურის გარდა სტრიქონი არ არის" };
 };
 
 // სტრიქონის მარტივი შემოწმება გაგზავნამდე. დეტალურ შემოწმებას სერვერი აკეთებს.
@@ -85,6 +87,7 @@ function AddTexts() {
   const [language, setLanguage] = useState("");
   const [customLanguage, setCustomLanguage] = useState("");
   const [rows, setRows] = useState([]);
+  const [columns, setColumns] = useState([]);
   const [fileName, setFileName] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -98,11 +101,12 @@ function AddTexts() {
     language === "other" ? customLanguage.trim().toLowerCase() : language;
 
   // ფაილის language სვეტი უპირატესია, ცარიელის შემთხვევაში ზემოთ არჩეული ენა გამოიყენება.
+  // row.language ფაილის მნიშვნელობად რჩება (ცხრილში ის ჩანს), გასაგზავნი ენა resolvedLanguage-შია.
   const checkedRows = useMemo(
     () =>
       rows.map((row) => {
-        const rowLanguage = row.language.toLowerCase() || selectedLanguage;
-        return { ...row, language: rowLanguage, problem: rowProblem(row, rowLanguage) };
+        const resolvedLanguage = row.language.toLowerCase() || selectedLanguage;
+        return { ...row, resolvedLanguage, problem: rowProblem(row, resolvedLanguage) };
       }),
     [rows, selectedLanguage],
   );
@@ -137,10 +141,12 @@ function AddTexts() {
     try {
       const parsed = parseTextsFile(await file.text());
       setRows(parsed.rows || []);
+      setColumns(parsed.columns || []);
       setFileName(file.name);
       if (parsed.error) setError(parsed.error);
     } catch {
       setRows([]);
+      setColumns([]);
       setFileName("");
       setError("ფაილის წაკითხვა ვერ მოხერხდა");
     }
@@ -163,7 +169,7 @@ function AddTexts() {
         rows: validRows.map((row) => ({
           collection: row.collection,
           source_text_id: row.source_text_id,
-          language: row.language,
+          language: row.resolvedLanguage,
           slug: row.slug,
           title: row.title,
           kind: row.kind,
@@ -197,6 +203,7 @@ function AddTexts() {
 
   const clearFile = () => {
     setRows([]);
+    setColumns([]);
     setFileName("");
     resetMessages();
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -300,26 +307,27 @@ function AddTexts() {
               <span>ვალიდური: <strong>{validRows.length}</strong></span>
               <span>შეცდომიანი: <strong>{rows.length - validRows.length}</strong></span>
             </div>
-            <div className="add-words-table-wrap">
+            <div className="add-words-table-wrap add-texts-table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>#</th><th>text_id</th><th>სათაური</th><th>სახე</th><th>მშობელი</th>
-                    <th>კატეგორია</th><th>თემები</th><th>სიტყვები</th><th>სტატუსი</th>
+                    <th>#</th>
+                    {columns.map((column) => (
+                      <th key={column.field}>{column.header}</th>
+                    ))}
+                    <th>სტატუსი</th>
                   </tr>
                 </thead>
                 <tbody>
                   {checkedRows.slice(0, PREVIEW_ROWS).map((row) => (
                     <tr key={row.line} className={row.problem ? "is-invalid" : ""}>
                       <td>{row.line}</td>
-                      <td>{row.source_text_id || "—"}</td>
-                      <td>{row.title || "—"}</td>
-                      <td>{row.kind || "—"}</td>
-                      <td>{row.parent_source_text_id || "—"}</td>
-                      <td>{row.category || "—"}</td>
-                      <td>{countItems(row.topics, ",")}</td>
-                      <td>{countItems(row.words, ";")}</td>
-                      <td>{row.problem || "მზადაა"}</td>
+                      {columns.map((column) => (
+                        <td key={column.field} title={row[column.field]}>
+                          {row[column.field] || "—"}
+                        </td>
+                      ))}
+                      <td className="add-texts-status">{row.problem || "მზადაა"}</td>
                     </tr>
                   ))}
                 </tbody>

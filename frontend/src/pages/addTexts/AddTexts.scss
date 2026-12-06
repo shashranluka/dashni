@@ -13,6 +13,23 @@
     }
   }
 
+  // წინასწარ ცხრილში ფაილის ყველა სვეტი ჩანს. გრძელი უჯრები (words, screen) „…“-ით მოკლდება,
+  // სრული მნიშვნელობა მაუსის მიტანისას ჩანს (title).
+  .add-texts-table-wrap {
+    th,
+    td {
+      max-width: 16rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .add-texts-status {
+      min-width: 9rem;
+      white-space: normal;
+    }
+  }
+
   .add-texts-row-errors {
     margin: 8px 0 0;
     border-radius: 10px;
