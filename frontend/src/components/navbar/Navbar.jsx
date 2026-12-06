@@ -52,6 +52,9 @@ function Navbar() {
                       <Link to="/my-words" onClick={() => setOpen(false)}>
                         ჩემი სიტყვები
                       </Link>
+                      <Link to="/my-texts" onClick={() => setOpen(false)}>
+                        ჩემი ტექსტები
+                      </Link>
                       <Link to="/add-texts" onClick={() => setOpen(false)}>
                         Lumosity-ს ლექსიკონი და ტექსტები
                       </Link>

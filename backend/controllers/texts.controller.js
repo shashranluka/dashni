@@ -75,6 +75,19 @@ const MISSING_WORDS_BY_ROW_SQL = `SELECT r.row_number, r.word, r.part_of_speech
   )
   ORDER BY r.row_number, r.word, r.part_of_speech`;
 
+// ერთი ტექსტის სიტყვები ლექსიკონიდან (GET /texts/:id/words): ტექსტის ყოველი გასაღები "word|POS"
+// ავტორის vocabulary_words-ში იძებნება იმავე ენით. ვერნაპოვნ გასაღებს v.id NULL აქვს.
+// გასაღებში "|" ზუსტად ერთხელაა (parseWordKey), ამიტომ split_part უსაფრთხოა.
+const TEXT_WORDS_SQL = `SELECT k.key, v.id, v.word, v.part_of_speech, v.definition, v.lemma, v.lemma_definition,
+    v.word_form, v.entry_type, v.entry_subtype, v.level
+  FROM texts t
+  CROSS JOIN LATERAL unnest(t.words) AS k(key)
+  LEFT JOIN vocabulary_words v
+    ON v.user_id = t.user_id AND v.language = t.language
+   AND v.word = split_part(k.key, '|', 1) AND v.part_of_speech = split_part(k.key, '|', 2)
+  WHERE t.id = $1 AND t.user_id = $2
+  ORDER BY lower(split_part(k.key, '|', 1)), split_part(k.key, '|', 1), split_part(k.key, '|', 2)`;
+
 const toText = (value) => (value ?? "").toString().trim();
 // ცარიელი არასავალდებულო ველი ბაზაში NULL-ად ინახება.
 const toOptional = (value) => toText(value) || null;
@@ -262,6 +275,52 @@ export const listTexts = async (req, res, next) => {
       offset,
       count: rowsResult.rows.length,
       rows: rowsResult.rows,
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+// GET /texts/:id/words
+// აბრუნებს მიმდინარე მომხმარებლის ერთ ტექსტს და მის სიტყვებს მისივე ლექსიკონიდან (vocabulary_words), ანბანით.
+// missing_keys — ტექსტის გასაღებები, რომლებიც ლექსიკონში ჯერ არ არის. სხვისი ან არარსებული ტექსტი → 404.
+export const listTextWords = async (req, res, next) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ message: "ავტორიზაცია აუცილებელია" });
+    }
+
+    const textId = toPositiveInt(req.params?.id);
+    if (!textId) {
+      return res.status(400).json({ message: "ტექსტის id უნდა იყოს დადებითი მთელი რიცხვი" });
+    }
+
+    const textResult = await pool.query(
+      `SELECT id, collection, source_text_id, language, slug, title, kind, parent_source_text_id,
+         category, screen_label, topics, cardinality(words)::int AS word_count
+       FROM texts
+       WHERE id = $1 AND user_id = $2`,
+      [textId, userId],
+    );
+    if (!textResult.rowCount) {
+      return res.status(404).json({ message: "ტექსტი ვერ მოიძებნა" });
+    }
+
+    const wordsResult = await pool.query(TEXT_WORDS_SQL, [textId, userId]);
+    const words = [];
+    const missingKeys = [];
+    for (const { key, ...entry } of wordsResult.rows) {
+      if (entry.id === null) missingKeys.push(key);
+      else words.push(entry);
+    }
+
+    return res.status(200).json({
+      text: textResult.rows[0],
+      word_keys: wordsResult.rowCount,
+      found: words.length,
+      words,
+      missing_keys: missingKeys,
     });
   } catch (err) {
     return next(err);
