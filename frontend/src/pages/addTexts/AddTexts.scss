@@ -26,11 +26,6 @@
     max-height: 30rem;
     overflow: auto;
 
-    // LexiconsForAdmin.scss-ის გლობალური `table { overflow: hidden }` sticky სათაურს თიშავს.
-    table {
-      overflow: visible;
-    }
-
     thead th {
       position: sticky;
       top: 0;
