@@ -1,12 +1,22 @@
 import { pool } from "../server.js";
 
+// სიტყვის წყარო → ცხრილი და სვეტები, საიდანაც GET სიტყვას და თარგმანს იღებს.
+// vocabulary: ლექსიკონის (vocabulary_words) ჩანაწერი, მხოლოდ მომხმარებლის საკუთარი.
+const WORD_SOURCES = {
+  public: { table: "words", wordCol: "the_word", translationCol: "translation", ownedByUser: false },
+  private: { table: "private_words", wordCol: "word", translationCol: "definition", ownedByUser: false },
+  vocabulary: { table: "vocabulary_words", wordCol: "word", translationCol: "definition", ownedByUser: true },
+};
+
 /**
  * შენახავს მომხმარებლის სიტყვების სტატუსს (ნასწავლი/სასწავლი)
  * UPSERT: თუ ჩანაწერი უკვე არსებობს, განახლდება; თუ არა, შეიქმნება
- * 
+ * vocabulary წყაროს id ჩაიწერება მხოლოდ მაშინ, თუ ჩანაწერი მომხმარებლის საკუთარ ლექსიკონშია;
+ * დანარჩენი გამოტოვდება (skipped_count).
+ *
  * Request body: {
- *   learned_words: Array<{ word_id: INTEGER, source: "public" | "private" }>,
- *   needs_learning_words: Array<{ word_id: INTEGER, source: "public" | "private" }>
+ *   learned_words: Array<{ word_id: INTEGER, source: "public" | "private" | "vocabulary" }>,
+ *   needs_learning_words: Array<{ word_id: INTEGER, source: "public" | "private" | "vocabulary" }>
  * }
  */
 export const saveWordStatus = async (req, res, next) => {
@@ -30,12 +40,7 @@ export const saveWordStatus = async (req, res, next) => {
           const wordId = Number(item?.word_id ?? item?.id);
           if (!Number.isInteger(wordId) || wordId <= 0) return null;
 
-          const source =
-            item?.source === "private"
-              ? "private"
-              : item?.source === "public"
-                ? "public"
-                : null;
+          const source = Object.hasOwn(WORD_SOURCES, item?.source) ? item.source : null;
 
           if (!source) return null;
 
@@ -69,7 +74,8 @@ export const saveWordStatus = async (req, res, next) => {
 
     await client.query("BEGIN");
 
-    await client.query(
+    // vocabulary წყაროს სტრიქონი მხოლოდ საკუთარი ლექსიკონის ჩანაწერზე ჩაიწერება.
+    const upsertResult = await client.query(
       `WITH input_rows AS (
          SELECT DISTINCT ON (r.source, r.word_id)
            r.source,
@@ -80,6 +86,8 @@ export const saveWordStatus = async (req, res, next) => {
        INSERT INTO user_word_status (user_id, source, word_id, status, updated_at)
        SELECT $1, source, word_id, status, CURRENT_TIMESTAMP
        FROM input_rows
+       WHERE source <> 'vocabulary'
+          OR EXISTS (SELECT 1 FROM vocabulary_words v WHERE v.id = input_rows.word_id AND v.user_id = $1)
        ON CONFLICT (user_id, source, word_id)
        DO UPDATE SET
          status = EXCLUDED.status,
@@ -91,7 +99,8 @@ export const saveWordStatus = async (req, res, next) => {
 
     return res.status(200).json({
       message: "სიტყვების სტატუსი განახლდა",
-      upserted_count: rowsToUpsert.length,
+      upserted_count: upsertResult.rowCount,
+      skipped_count: rowsToUpsert.length - upsertResult.rowCount,
     });
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
@@ -104,6 +113,8 @@ export const saveWordStatus = async (req, res, next) => {
 /**
  * იღებს მომხმარებლის სიტყვების სტატუსს
  * 
+ * Query: source = public | private | vocabulary
+ *
  * Response: {
  *   learned_word_ids: INTEGER[],
  *   needs_learning_word_ids: INTEGER[],
@@ -119,26 +130,21 @@ export const getWordStatus = async (req, res, next) => {
     }
 
     const requestedSource = req.query?.source;
-    const normalizedSource =
-      requestedSource === "private"
-        ? "private"
-        : requestedSource === "public"
-          ? "public"
-          : null;
+    const normalizedSource = Object.hasOwn(WORD_SOURCES, requestedSource) ? requestedSource : null;
 
-    if (!requestedSource || !normalizedSource) {
-      return res.status(400).json({ message: "source უნდა იყოს public ან private" });
+    if (!normalizedSource) {
+      return res.status(400).json({ message: "source უნდა იყოს public, private ან vocabulary" });
     }
 
-    const wordTable = normalizedSource === "public" ? "words" : "private_words";
-    const wordCol = normalizedSource === "public" ? "the_word" : "word";
-    const translationCol = normalizedSource === "public" ? "translation" : "definition";
+    // ცხრილისა და სვეტების სახელები მხოლოდ WORD_SOURCES-იდან მოდის, მომხმარებლის შეყვანიდან არა.
+    const { table, wordCol, translationCol, ownedByUser } = WORD_SOURCES[normalizedSource];
+    const ownerCondition = ownedByUser ? " AND w.user_id = uws.user_id" : "";
 
     const result = await pool.query(
       `SELECT uws.source, uws.word_id, uws.status, uws.updated_at,
               w.${wordCol} AS the_word, w.${translationCol} AS translation, w.language
        FROM user_word_status uws
-       LEFT JOIN ${wordTable} w ON w.id = uws.word_id
+       LEFT JOIN ${table} w ON w.id = uws.word_id${ownerCondition}
        WHERE uws.user_id = $1 AND uws.source = $2;`,
       [userId, normalizedSource],
     );

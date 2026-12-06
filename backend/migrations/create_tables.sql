@@ -72,11 +72,12 @@ CREATE TABLE IF NOT EXISTS private_words (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_private_words_user_word ON private_words(user_id, word);
 CREATE INDEX IF NOT EXISTS idx_private_words_user_id ON private_words(user_id);
 
--- სიტყვის სტატუსი მომხმარებლისთვის (ნასწავლია / სასწავლია), საჯარო ან პირადი სიტყვისთვის (add_results_table.sql).
+-- სიტყვის სტატუსი მომხმარებლისთვის (ნასწავლია / სასწავლია): საჯარო (words), პირადი (private_words)
+-- ან ლექსიკონის (vocabulary_words) სიტყვისთვის (add_results_table.sql, 20261206_add_vocabulary_source_to_user_word_status.sql).
 CREATE TABLE IF NOT EXISTS user_word_status (
   id BIGSERIAL PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  source TEXT NOT NULL CHECK (source IN ('public', 'private')),
+  source TEXT NOT NULL CHECK (source IN ('public', 'private', 'vocabulary')),
   word_id INTEGER NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('learned', 'needs')),
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
