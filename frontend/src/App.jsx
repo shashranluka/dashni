@@ -16,6 +16,7 @@ import LexiconSearchPage from "./pages/lexiconSearch/LexiconSearchPage";
 import MyWords from "./pages/myWords/MyWords";
 import AddWords from "./pages/addWords/AddWords";
 import AddTexts from "./pages/addTexts/AddTexts";
+import MyTexts from "./pages/myTexts/MyTexts";
 import RequirePrivateContributor from "./components/RequirePrivateContributor/RequirePrivateContributor";
 import TushetiConstruction from "./pages/tushetiConstruction/TushetiConstruction";
 import PositionFinder from "./pages/positionFinder/PositionFinder";
@@ -88,6 +89,14 @@ function AppContent() {
             element={
               <RequirePrivateContributor>
                 <AddTexts />
+              </RequirePrivateContributor>
+            }
+          />
+          <Route
+            path="/my-texts"
+            element={
+              <RequirePrivateContributor>
+                <MyTexts />
               </RequirePrivateContributor>
             }
           />

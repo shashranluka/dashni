@@ -1,11 +1,14 @@
 import express from "express";
-import { bulkUpsertTexts, checkTexts, listTexts } from "../controllers/texts.controller.js";
+import { bulkUpsertTexts, checkTexts, listTexts, listTextWords } from "../controllers/texts.controller.js";
 import { requireAuth, requirePrivateContributor } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
 // ტექსტების სია გვერდებად (მიმდინარე მომხმარებლის)
 router.get("/", requireAuth, requirePrivateContributor, listTexts);
+
+// ერთი ტექსტი და მისი სიტყვები მომხმარებლის ლექსიკონიდან
+router.get("/:id/words", requireAuth, requirePrivateContributor, listTextWords);
 
 // მაქსიმუმ 1000 ტექსტის დამატება/განახლება ერთ ტრანზაქციაში (private_contributor ან admin)
 router.post("/bulk", requireAuth, requirePrivateContributor, bulkUpsertTexts);
