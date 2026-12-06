@@ -75,18 +75,43 @@ const MISSING_WORDS_BY_ROW_SQL = `SELECT r.row_number, r.word, r.part_of_speech
   )
   ORDER BY r.row_number, r.word, r.part_of_speech`;
 
+// საკუთარი სახელები (მაგ. მკვლევრის ან თამაშის სახელი) სიაში ჩანს, მაგრამ არ ისწავლება და პროგრესში არ ითვლება.
+const NOT_LEARNABLE_ENTRY_TYPE = "proper_name";
+
 // ერთი ტექსტის სიტყვები ლექსიკონიდან (GET /texts/:id/words): ტექსტის ყოველი გასაღები "word|POS"
 // ავტორის vocabulary_words-ში იძებნება იმავე ენით. ვერნაპოვნ გასაღებს v.id NULL აქვს.
+// status — ავტორის სწავლის სტატუსი ამ ჩანაწერზე (user_word_status, source = 'vocabulary') ან NULL.
 // გასაღებში "|" ზუსტად ერთხელაა (parseWordKey), ამიტომ split_part უსაფრთხოა.
 const TEXT_WORDS_SQL = `SELECT k.key, v.id, v.word, v.part_of_speech, v.definition, v.lemma, v.lemma_definition,
-    v.word_form, v.entry_type, v.entry_subtype, v.level
+    v.word_form, v.entry_type, v.entry_subtype, v.level, s.status
   FROM texts t
   CROSS JOIN LATERAL unnest(t.words) AS k(key)
   LEFT JOIN vocabulary_words v
     ON v.user_id = t.user_id AND v.language = t.language
    AND v.word = split_part(k.key, '|', 1) AND v.part_of_speech = split_part(k.key, '|', 2)
+  LEFT JOIN user_word_status s
+    ON s.user_id = t.user_id AND s.source = 'vocabulary' AND s.word_id = v.id
   WHERE t.id = $1 AND t.user_id = $2
   ORDER BY lower(split_part(k.key, '|', 1)), split_part(k.key, '|', 1), split_part(k.key, '|', 2)`;
+
+// ტექსტების სია სწავლის პროგრესით (GET /texts): learnable_count — ლექსიკონში ნაპოვნი სასწავლი ჩანაწერები
+// (საკუთარი სახელების გარეშე), learned_count — მათგან ნასწავლი. $4 — NOT_LEARNABLE_ENTRY_TYPE.
+const LIST_TEXTS_SQL = `SELECT ${COLUMNS}, progress.learnable_count, progress.learned_count
+  FROM texts t
+  CROSS JOIN LATERAL (
+    SELECT COUNT(v.id)::int AS learnable_count,
+           COUNT(v.id) FILTER (WHERE s.status = 'learned')::int AS learned_count
+    FROM unnest(t.words) AS k(key)
+    JOIN vocabulary_words v
+      ON v.user_id = t.user_id AND v.language = t.language
+     AND v.word = split_part(k.key, '|', 1) AND v.part_of_speech = split_part(k.key, '|', 2)
+    LEFT JOIN user_word_status s
+      ON s.user_id = t.user_id AND s.source = 'vocabulary' AND s.word_id = v.id
+    WHERE v.entry_type IS DISTINCT FROM $4
+  ) AS progress
+  WHERE t.user_id = $1
+  ORDER BY t.collection, t.source_text_id
+  LIMIT $2 OFFSET $3`;
 
 const toText = (value) => (value ?? "").toString().trim();
 // ცარიელი არასავალდებულო ველი ბაზაში NULL-ად ინახება.
@@ -240,7 +265,8 @@ const parseQueryInt = (value, fallback) => {
 };
 
 // GET /texts?limit=&offset=
-// აბრუნებს მიმდინარე მომხმარებლის ტექსტებს გვერდებად (კოლექციით და ნომრით), total-ით.
+// აბრუნებს მიმდინარე მომხმარებლის ტექსტებს გვერდებად (კოლექციით და ნომრით), total-ით;
+// თითო ტექსტს სწავლის პროგრესი აქვს (learnable_count, learned_count).
 export const listTexts = async (req, res, next) => {
   try {
     const userId = req.user?.id;
@@ -259,14 +285,7 @@ export const listTexts = async (req, res, next) => {
 
     const [countResult, rowsResult] = await Promise.all([
       pool.query("SELECT COUNT(*)::int AS total FROM texts WHERE user_id = $1", [userId]),
-      pool.query(
-        `SELECT ${COLUMNS}
-         FROM texts
-         WHERE user_id = $1
-         ORDER BY collection, source_text_id
-         LIMIT $2 OFFSET $3`,
-        [userId, limit, offset],
-      ),
+      pool.query(LIST_TEXTS_SQL, [userId, limit, offset, NOT_LEARNABLE_ENTRY_TYPE]),
     ]);
 
     return res.status(200).json({
@@ -283,6 +302,8 @@ export const listTexts = async (req, res, next) => {
 
 // GET /texts/:id/words
 // აბრუნებს მიმდინარე მომხმარებლის ერთ ტექსტს და მის სიტყვებს მისივე ლექსიკონიდან (vocabulary_words), ანბანით.
+// თითო სიტყვას აქვს status (learned / needs / null) და learnable (საკუთარი სახელი არ ისწავლება);
+// learnable_count და learned_count — ტექსტის პროგრესი, იგივე წესით, რაც GET /texts-ში.
 // missing_keys — ტექსტის გასაღებები, რომლებიც ლექსიკონში ჯერ არ არის. სხვისი ან არარსებული ტექსტი → 404.
 export const listTextWords = async (req, res, next) => {
   try {
@@ -312,13 +333,16 @@ export const listTextWords = async (req, res, next) => {
     const missingKeys = [];
     for (const { key, ...entry } of wordsResult.rows) {
       if (entry.id === null) missingKeys.push(key);
-      else words.push(entry);
+      else words.push({ ...entry, learnable: entry.entry_type !== NOT_LEARNABLE_ENTRY_TYPE });
     }
+    const learnable = words.filter((entry) => entry.learnable);
 
     return res.status(200).json({
       text: textResult.rows[0],
       word_keys: wordsResult.rowCount,
       found: words.length,
+      learnable_count: learnable.length,
+      learned_count: learnable.filter((entry) => entry.status === "learned").length,
       words,
       missing_keys: missingKeys,
     });
