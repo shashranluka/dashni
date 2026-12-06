@@ -65,6 +65,16 @@ const MISSING_WORDS_SQL = `SELECT r.language, r.word, r.part_of_speech
   )
   ORDER BY r.language, r.word, r.part_of_speech`;
 
+// იგივე, ოღონდ თითო ტექსტისთვის: row_number მოთხოვნის რიგითი ნომერია (POST /texts/check).
+const MISSING_WORDS_BY_ROW_SQL = `SELECT r.row_number, r.word, r.part_of_speech
+  FROM unnest($2::int[], $3::text[], $4::text[], $5::text[]) AS r(row_number, language, word, part_of_speech)
+  WHERE NOT EXISTS (
+    SELECT 1 FROM vocabulary_words v
+    WHERE v.user_id = $1 AND v.language = r.language
+      AND v.word = r.word AND v.part_of_speech = r.part_of_speech
+  )
+  ORDER BY r.row_number, r.word, r.part_of_speech`;
+
 const toText = (value) => (value ?? "").toString().trim();
 // ცარიელი არასავალდებულო ველი ბაზაში NULL-ად ინახება.
 const toOptional = (value) => toText(value) || null;
@@ -177,6 +187,39 @@ const textValues = (text) => [
 
 const textKey = (collection, sourceTextId) => JSON.stringify([collection, sourceTextId]);
 
+// მოთხოვნის rows-ის ფორმის შემოწმება (/bulk და /check). აბრუნებს შეცდომის ტექსტს ან null-ს.
+const rowsBodyError = (rows) => {
+  if (!Array.isArray(rows) || rows.length === 0) return "rows უნდა იყოს არაცარიელი მასივი";
+  if (rows.length > MAX_BULK_ROWS) return `ერთ ჯერზე მაქსიმუმ ${MAX_BULK_ROWS} ტექსტის დამატებაა შესაძლებელი`;
+  return null;
+};
+
+// entries: [{ text, row }]. მშობელი, რომელიც requestKeys-ში (მოთხოვნის ტექსტებში) არ არის, ბაზაში უნდა არსებობდეს
+// (იმავე მომხმარებელთან და კოლექციაში). აბრუნებს შეცდომებს [{ row, message }] იმ ტექსტებისთვის, რომელთა მშობელი ვერ მოიძებნა.
+const findMissingParents = async (db, userId, entries, requestKeys) => {
+  const externalParents = entries.filter(
+    ({ text }) => text.parent_source_text_id && !requestKeys.has(textKey(text.collection, text.parent_source_text_id)),
+  );
+  if (!externalParents.length) return [];
+
+  const existing = await db.query(
+    `SELECT collection, source_text_id FROM texts
+     WHERE user_id = $1 AND collection = ANY($2::text[]) AND source_text_id = ANY($3::int[])`,
+    [
+      userId,
+      [...new Set(externalParents.map(({ text }) => text.collection))],
+      [...new Set(externalParents.map(({ text }) => text.parent_source_text_id))],
+    ],
+  );
+  const existingKeys = new Set(existing.rows.map((row) => textKey(row.collection, row.source_text_id)));
+  return externalParents
+    .filter(({ text }) => !existingKeys.has(textKey(text.collection, text.parent_source_text_id)))
+    .map(({ text, row }) => ({
+      row,
+      message: `მშობელი ტექსტი ${text.collection}/${text.parent_source_text_id} არც ფაილშია და არც ბაზაში`,
+    }));
+};
+
 // query პარამეტრს არაუარყოფით მთელ რიცხვად აქცევს: არარსებული → fallback, არავალიდური → null.
 const parseQueryInt = (value, fallback) => {
   if (value === undefined || value === "") return fallback;
@@ -236,12 +279,8 @@ export const bulkUpsertTexts = async (req, res, next) => {
   }
 
   const rows = req.body?.rows;
-  if (!Array.isArray(rows) || rows.length === 0) {
-    return res.status(400).json({ message: "rows უნდა იყოს არაცარიელი მასივი" });
-  }
-  if (rows.length > MAX_BULK_ROWS) {
-    return res.status(400).json({ message: `ერთ ჯერზე მაქსიმუმ ${MAX_BULK_ROWS} ტექსტის დამატებაა შესაძლებელი` });
-  }
+  const bodyError = rowsBodyError(rows);
+  if (bodyError) return res.status(400).json({ message: bodyError });
 
   const normalizedRows = rows.map((row) => normalizeText(row));
   const invalidRows = normalizedRows
@@ -264,33 +303,9 @@ export const bulkUpsertTexts = async (req, res, next) => {
   try {
     client = await pool.connect();
 
-    // მშობლები, რომლებიც მოთხოვნაში არ არის, ბაზაში უნდა არსებობდეს (იმავე მომხმარებელთან და კოლექციაში).
-    const externalParents = [...uniqueTexts.values()].filter(
-      ({ text }) => text.parent_source_text_id && !uniqueTexts.has(textKey(text.collection, text.parent_source_text_id)),
-    );
-    if (externalParents.length) {
-      const existing = await client.query(
-        `SELECT collection, source_text_id FROM texts
-         WHERE user_id = $1 AND collection = ANY($2::text[]) AND source_text_id = ANY($3::int[])`,
-        [
-          userId,
-          [...new Set(externalParents.map(({ text }) => text.collection))],
-          [...new Set(externalParents.map(({ text }) => text.parent_source_text_id))],
-        ],
-      );
-      const existingKeys = new Set(existing.rows.map((row) => textKey(row.collection, row.source_text_id)));
-      const missingParents = externalParents.filter(
-        ({ text }) => !existingKeys.has(textKey(text.collection, text.parent_source_text_id)),
-      );
-      if (missingParents.length) {
-        return res.status(400).json({
-          message: "ზოგი ტექსტის მშობელი ვერ მოიძებნა",
-          errors: missingParents.map(({ text, row }) => ({
-            row,
-            message: `მშობელი ტექსტი ${text.collection}/${text.parent_source_text_id} არც ფაილშია და არც ბაზაში`,
-          })),
-        });
-      }
+    const parentErrors = await findMissingParents(client, userId, [...uniqueTexts.values()], new Set(uniqueTexts.keys()));
+    if (parentErrors.length) {
+      return res.status(400).json({ message: "ზოგი ტექსტის მშობელი ვერ მოიძებნა", errors: parentErrors });
     }
 
     await client.query("BEGIN");
@@ -340,5 +355,72 @@ export const bulkUpsertTexts = async (req, res, next) => {
     return next(err);
   } finally {
     client?.release();
+  }
+};
+
+// POST /texts/check
+// ტექსტებს ისევე ამოწმებს, როგორც /bulk, ოღონდ ბაზაში არაფერს წერს (გვერდი შენახვამდე უშვებს).
+// 200-ით აბრუნებს: errors — ტექსტები, რომლებსაც /bulk უარყოფდა (ველები ან მშობელი);
+// missing_words — თითო ვალიდური ტექსტის სიტყვები, რომლებიც ლექსიკონში (vocabulary_words) ჯერ არ არის;
+// missing_word_keys — ასეთი განსხვავებული (ენა, სიტყვა, POS)-ის რაოდენობა. row მოთხოვნის რიგითი ნომერია (1-დან).
+export const checkTexts = async (req, res, next) => {
+  const userId = req.user?.id;
+  if (!userId) {
+    return res.status(401).json({ message: "ავტორიზაცია აუცილებელია" });
+  }
+
+  const rows = req.body?.rows;
+  const bodyError = rowsBodyError(rows);
+  if (bodyError) return res.status(400).json({ message: bodyError });
+
+  try {
+    const errors = [];
+    const entries = [];
+    rows.forEach((body, index) => {
+      const result = normalizeText(body);
+      if (result.errors) errors.push({ row: index + 1, message: result.errors.join("; ") });
+      else entries.push({ text: result.text, row: index + 1 });
+    });
+
+    const requestKeys = new Set(entries.map(({ text }) => textKey(text.collection, text.source_text_id)));
+    const parentErrors = await findMissingParents(pool, userId, entries, requestKeys);
+    errors.push(...parentErrors);
+    errors.sort((a, b) => a.row - b.row);
+
+    // ვალიდური ტექსტების ყველა სიტყვა ერთ მოთხოვნაში: (row, ენა, სიტყვა, POS).
+    const items = entries.flatMap(({ text, row }) =>
+      text.words.map((key) => {
+        const [word, partOfSpeech] = key.split("|");
+        return [row, text.language, word, partOfSpeech];
+      }),
+    );
+    const missing = items.length
+      ? await pool.query(MISSING_WORDS_BY_ROW_SQL, [
+          userId,
+          items.map(([row]) => row),
+          items.map(([, language]) => language),
+          items.map(([, , word]) => word),
+          items.map(([, , , partOfSpeech]) => partOfSpeech),
+        ])
+      : { rows: [] };
+
+    const languageByRow = new Map(entries.map(({ text, row }) => [row, text.language]));
+    const missingByRow = new Map();
+    const distinctMissing = new Set();
+    for (const { row_number: row, word, part_of_speech: partOfSpeech } of missing.rows) {
+      const key = `${word}|${partOfSpeech}`;
+      if (!missingByRow.has(row)) missingByRow.set(row, []);
+      missingByRow.get(row).push(key);
+      distinctMissing.add(JSON.stringify([languageByRow.get(row), key]));
+    }
+
+    return res.status(200).json({
+      received: rows.length,
+      errors,
+      missing_words: [...missingByRow].map(([row, keys]) => ({ row, keys })),
+      missing_word_keys: distinctMissing.size,
+    });
+  } catch (err) {
+    return next(err);
   }
 };

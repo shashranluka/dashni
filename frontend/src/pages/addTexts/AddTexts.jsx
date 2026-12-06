@@ -118,6 +118,7 @@ const textsHelp = (
     </span>
     <span>topics მძიმეებით, words კი „სიტყვა|მეტყველების_ნაწილი“ წერტილ-მძიმეებით (მაგ. sleep|noun; at|preposition).</span>
     <span>parent_text_id-ის ტექსტი იმავე ფაილში ან უკვე შენახული უნდა იყოს.</span>
+    <span>ფაილის არჩევისას გვერდი შენახვამდე ამოწმებს, რომელი სიტყვები აკლია ლექსიკონს.</span>
   </>
 );
 
@@ -135,6 +136,8 @@ function AddTexts() {
   const [language, setLanguage] = useState("");
   const [customLanguage, setCustomLanguage] = useState("");
   const [totals, setTotals] = useState({ vocabulary: null, texts: null });
+  // იზრდება ლექსიკონის ყოველი შენახვისას: ტექსტების ბარათი სიტყვების შემოწმებას თავიდან უშვებს.
+  const [vocabularyVersion, setVocabularyVersion] = useState(0);
 
   const selectedLanguage =
     language === "other" ? customLanguage.trim().toLowerCase() : language;
@@ -149,6 +152,11 @@ function AddTexts() {
 
   useEffect(() => {
     loadTotals();
+  }, [loadTotals]);
+
+  const handleVocabularySaved = useCallback(() => {
+    loadTotals();
+    setVocabularyVersion((version) => version + 1);
   }, [loadTotals]);
 
   return (
@@ -226,7 +234,7 @@ function AddTexts() {
         maxRows={VOCABULARY_MAX_ROWS}
         countLabel="ჩანაწერის"
         language={selectedLanguage}
-        onSaved={loadTotals}
+        onSaved={handleVocabularySaved}
       />
 
       <ImportSection
@@ -245,6 +253,8 @@ function AddTexts() {
         language={selectedLanguage}
         onSaved={loadTotals}
         renderExtra={renderMissingWords}
+        checkEndpoint="/texts/check"
+        refreshKey={vocabularyVersion}
       />
     </main>
   );

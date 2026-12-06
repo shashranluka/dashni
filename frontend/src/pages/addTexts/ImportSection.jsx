@@ -1,9 +1,12 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import newRequest from "../../utils/newRequest";
 import { parseImportFile } from "./importFile";
 
 const MAX_SHOWN_ERRORS = 20;
+// ენის კოდის აკრეფისას ("სხვა") შემოწმება ყოველ ასოზე რომ არ გაეშვას.
+const CHECK_DELAY_MS = 400;
+const EMPTY_CHECK = { status: "idle", errors: new Map(), missing: new Map(), missingTotal: 0 };
 
 // ჩანაწერის მარტივი შემოწმება გაგზავნამდე. დეტალურ შემოწმებას სერვერი აკეთებს.
 const rowProblem = (row, resolvedLanguage, requiredFields, checkRow) => {
@@ -15,6 +18,9 @@ const rowProblem = (row, resolvedLanguage, requiredFields, checkRow) => {
 
 // ფაილიდან ჩანაწერების ატვირთვის ბარათი: ფაილის არჩევა, წინასწარი ცხრილი ფაილის სვეტებით და შენახვა.
 // ვალიდური ჩანაწერები batchSize-იან ჯგუფებად, რიგრიგობით იგზავნება; თითო ჯგუფი სერვერზე ერთი ტრანზაქციაა.
+// checkEndpoint-ის შემთხვევაში (ტექსტები) ფაილი შენახვამდე სერვერზე მოწმდება ჩაწერის გარეშე: სერვერის შეცდომიანი
+// ჩანაწერები არ იგზავნება, ლექსიკონში დაუმატებელი სიტყვები კი გაფრთხილებად ჩანს. refreshKey-ის ცვლილება
+// (მაგ. ლექსიკონის შენახვა) შემოწმებას თავიდან უშვებს.
 // ლექსიკონისა და ტექსტების ბარათები მხოლოდ პარამეტრებით განსხვავდება (AddTexts.jsx).
 function ImportSection({
   step,
@@ -32,6 +38,8 @@ function ImportSection({
   language,
   onSaved,
   renderExtra,
+  checkEndpoint,
+  refreshKey,
 }) {
   const [rows, setRows] = useState([]);
   const [columns, setColumns] = useState([]);
@@ -42,11 +50,12 @@ function ImportSection({
   const [rowErrors, setRowErrors] = useState([]);
   const [notice, setNotice] = useState("");
   const [result, setResult] = useState(null);
+  const [check, setCheck] = useState(EMPTY_CHECK);
   const fileInputRef = useRef(null);
 
   // ფაილის language სვეტი უპირატესია, ცარიელის შემთხვევაში ზემოთ არჩეული ენა გამოიყენება.
   // row.language ფაილის მნიშვნელობად რჩება (ცხრილში ის ჩანს), გასაგზავნი ენა resolvedLanguage-შია.
-  const checkedRows = useMemo(
+  const clientRows = useMemo(
     () =>
       rows.map((row) => {
         const resolvedLanguage = row.language.toLowerCase() || language;
@@ -58,7 +67,50 @@ function ImportSection({
       }),
     [rows, language, requiredFields, checkRow],
   );
+  const clientValidRows = useMemo(() => clientRows.filter((row) => !row.problem), [clientRows]);
+
+  // შენახვამდე შემოწმება სერვერზე (ჩაწერის გარეშე). ძველი პასუხი (ფაილი ან ენა ამასობაში შეიცვალა) იგნორდება.
+  useEffect(() => {
+    if (!checkEndpoint || !clientValidRows.length || clientValidRows.length > maxRows) {
+      setCheck(EMPTY_CHECK);
+      return undefined;
+    }
+    let cancelled = false;
+    setCheck({ ...EMPTY_CHECK, status: "checking" });
+    const timer = setTimeout(async () => {
+      try {
+        const response = await newRequest.post(checkEndpoint, { rows: clientValidRows.map(toPayload) });
+        if (cancelled) return;
+        // სერვერის row მოთხოვნის რიგითი ნომერია (1-დან) → ცხრილის # ნომერი.
+        const numberOf = (row) => clientValidRows[row - 1]?.number;
+        setCheck({
+          status: "done",
+          errors: new Map(response.data.errors.map((item) => [numberOf(item.row), item.message])),
+          missing: new Map(response.data.missing_words.map((item) => [numberOf(item.row), item.keys])),
+          missingTotal: response.data.missing_word_keys,
+        });
+      } catch {
+        if (!cancelled) setCheck({ ...EMPTY_CHECK, status: "failed" });
+      }
+    }, CHECK_DELAY_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [checkEndpoint, clientValidRows, maxRows, toPayload, refreshKey]);
+
+  const checkedRows = useMemo(
+    () =>
+      clientRows.map((row) => ({
+        ...row,
+        problem: row.problem || check.errors.get(row.number) || "",
+        missingWords: check.missing.get(row.number) || [],
+      })),
+    [clientRows, check],
+  );
   const validRows = useMemo(() => checkedRows.filter((row) => !row.problem), [checkedRows]);
+  const rowsWithMissingWords = validRows.filter((row) => row.missingWords.length).length;
+  const checking = check.status === "checking";
 
   const resetMessages = () => {
     setError("");
@@ -188,6 +240,13 @@ function ImportSection({
             <span>სულ: <strong>{rows.length}</strong></span>
             <span>ვალიდური: <strong>{validRows.length}</strong></span>
             <span>შეცდომიანი: <strong>{rows.length - validRows.length}</strong></span>
+            {checking ? <span>ბაზასთან შემოწმება...</span> : null}
+            {check.status === "done" && check.missingTotal ? (
+              <span>
+                ლექსიკონს აკლია: <strong>{check.missingTotal}</strong> სიტყვა ({rowsWithMissingWords} ჩანაწერში)
+              </span>
+            ) : null}
+            {check.status === "failed" ? <span>ბაზასთან შემოწმება ვერ მოხერხდა</span> : null}
           </div>
           <div className="add-words-table-wrap add-texts-table-wrap">
             <table>
@@ -202,28 +261,45 @@ function ImportSection({
               </thead>
               <tbody>
                 {checkedRows.map((row) => (
-                  <tr key={row.number} className={row.problem ? "is-invalid" : ""}>
+                  <tr
+                    key={row.number}
+                    className={row.problem ? "is-invalid" : row.missingWords.length ? "has-warning" : ""}
+                  >
                     <td>{row.number}</td>
                     {columns.map((column) => (
                       <td key={column.field} title={row[column.field]}>
                         {row[column.field] || "—"}
                       </td>
                     ))}
-                    <td className="add-texts-status">{row.problem || "მზადაა"}</td>
+                    <td className="add-texts-status" title={row.missingWords.join(", ")}>
+                      {row.problem ||
+                        (row.missingWords.length
+                          ? `მზადაა · ლექსიკონს აკლია ${row.missingWords.length} სიტყვა`
+                          : "მზადაა")}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          {check.status === "done" && check.missingTotal && !saving ? (
+            <div className="add-words-messages">
+              <p className="add-texts-warning">
+                ლექსიკონს (vocabulary_words) ჯერ აკლია {check.missingTotal} სიტყვა {rowsWithMissingWords} ჩანაწერიდან.
+                ჯერ ლექსიკონი შეინახე, ან შეინახე მაინც: სიტყვებს მოგვიანებითაც დაამატებ. რომელი სიტყვები აკლია,
+                ცხრილის სტატუსზე მაუსის მიტანით ჩანს.
+              </p>
+            </div>
+          ) : null}
           <button
             className="add-words-primary"
             type="button"
             onClick={handleSubmit}
-            disabled={saving || !validRows.length}
+            disabled={saving || checking || !validRows.length}
           >
             {saving
               ? `ინახება... ${savedCount} / ${validRows.length}`
-              : `${validRows.length} ${countLabel} შენახვა`}
+              : `${validRows.length} ${countLabel} შენახვა${check.missingTotal ? " მაინც" : ""}`}
           </button>
         </>
       ) : null}
@@ -271,6 +347,8 @@ ImportSection.propTypes = {
   language: PropTypes.string.isRequired,
   onSaved: PropTypes.func,
   renderExtra: PropTypes.func,
+  checkEndpoint: PropTypes.string,
+  refreshKey: PropTypes.number,
 };
 
 export default ImportSection;

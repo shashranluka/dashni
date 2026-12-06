@@ -49,6 +49,12 @@
       min-width: 9rem;
       white-space: normal;
     }
+
+    // სტრიქონი ვალიდურია, მაგრამ მისი ზოგი სიტყვა ლექსიკონში ჯერ არ არის.
+    .has-warning {
+      background: #fff9eb;
+      color: #7a4b00;
+    }
   }
 
   .add-texts-row-errors {
