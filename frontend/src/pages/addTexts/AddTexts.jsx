@@ -14,7 +14,6 @@ const LANGUAGE_OPTIONS = [
 
 // სერვერი ერთ მოთხოვნაში მაქსიმუმ ამდენ ტექსტს იღებს (POST /texts/bulk).
 const MAX_ROWS = 1000;
-const PREVIEW_ROWS = 100;
 const MAX_SHOWN_ERRORS = 20;
 
 // ფაილის სვეტი → API-ის ველი. texts.csv-ის სახელები (text_id, parent_text_id) და API-ისაც მიიღება.
@@ -62,7 +61,8 @@ const parseTextsFile = (content) => {
 
   const rows = lines.slice(1).map((line, index) => {
     const cells = parseDelimitedLine(line, delimiter);
-    const row = { line: index + 2 };
+    // number ჩანაწერის რიგითი ნომერია 1-დან (სათაურის სტრიქონის გარეშე): ცხრილის # და შეცდომები მას აჩვენებს.
+    const row = { number: index + 1 };
     for (const field of Object.values(COLUMN_ALIASES)) {
       row[field] = fieldIndexes[field] === undefined ? "" : cells[fieldIndexes[field]] || "";
     }
@@ -187,11 +187,11 @@ function AddTexts() {
     } catch (err) {
       const data = err?.response?.data;
       setError(data?.message || "ტექსტების შენახვა ვერ შესრულდა");
-      // სერვერის row მოთხოვნის რიგითი ნომერია (1-დან); ვაჩვენებთ ფაილის სტრიქონის ნომრით.
+      // სერვერის row მოთხოვნის რიგითი ნომერია (1-დან); ვაჩვენებთ ცხრილის # ნომრით.
       if (Array.isArray(data?.errors)) {
         setRowErrors(
           data.errors.map((item) => ({
-            line: validRows[item.row - 1]?.line ?? item.row,
+            number: validRows[item.row - 1]?.number ?? item.row,
             message: item.message,
           })),
         );
@@ -319,9 +319,9 @@ function AddTexts() {
                   </tr>
                 </thead>
                 <tbody>
-                  {checkedRows.slice(0, PREVIEW_ROWS).map((row) => (
-                    <tr key={row.line} className={row.problem ? "is-invalid" : ""}>
-                      <td>{row.line}</td>
+                  {checkedRows.map((row) => (
+                    <tr key={row.number} className={row.problem ? "is-invalid" : ""}>
+                      <td>{row.number}</td>
                       {columns.map((column) => (
                         <td key={column.field} title={row[column.field]}>
                           {row[column.field] || "—"}
@@ -332,7 +332,6 @@ function AddTexts() {
                   ))}
                 </tbody>
               </table>
-              {rows.length > PREVIEW_ROWS ? <p>ნაჩვენებია პირველი {PREVIEW_ROWS} ტექსტი.</p> : null}
             </div>
             <button
               className="add-words-primary"
@@ -352,8 +351,8 @@ function AddTexts() {
         {rowErrors.length ? (
           <ul className="add-texts-row-errors">
             {rowErrors.slice(0, MAX_SHOWN_ERRORS).map((item) => (
-              <li key={`${item.line}-${item.message}`}>
-                სტრიქონი {item.line}: {item.message}
+              <li key={`${item.number}-${item.message}`}>
+                ჩანაწერი #{item.number}: {item.message}
               </li>
             ))}
             {rowErrors.length > MAX_SHOWN_ERRORS ? (
