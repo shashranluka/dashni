@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import newRequest from "../../utils/newRequest";
+import { parseDelimitedLine } from "../../utils/parseDelimitedLine";
 import "./AddWords.scss";
 
 const LANGUAGE_OPTIONS = [
@@ -9,32 +10,6 @@ const LANGUAGE_OPTIONS = [
   { value: "georgian", label: "ქართული" },
   { value: "other", label: "სხვა" },
 ];
-
-const parseDelimitedLine = (line, delimiter) => {
-  const cells = [];
-  let cell = "";
-  let quoted = false;
-
-  for (let index = 0; index < line.length; index += 1) {
-    const char = line[index];
-    if (char === '"') {
-      if (quoted && line[index + 1] === '"') {
-        cell += '"';
-        index += 1;
-      } else {
-        quoted = !quoted;
-      }
-    } else if (char === delimiter && !quoted) {
-      cells.push(cell.trim());
-      cell = "";
-    } else {
-      cell += char;
-    }
-  }
-
-  cells.push(cell.trim());
-  return cells;
-};
 
 const parseWordFile = (text, fallbackLanguage) => {
   const lines = text

@@ -52,6 +52,9 @@ function Navbar() {
                       <Link to="/my-words" onClick={() => setOpen(false)}>
                         ჩემი სიტყვები
                       </Link>
+                      <Link to="/add-texts" onClick={() => setOpen(false)}>
+                        ლექსიკონი და ტექსტები
+                      </Link>
                     </>
                   )}
                   {isEditorUser(currentUser) && (
