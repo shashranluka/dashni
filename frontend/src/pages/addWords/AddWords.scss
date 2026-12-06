@@ -230,6 +230,7 @@
   th {
     background: #f5f8fa;
     color: #456176;
+    font-weight: 600;
   }
 
   .is-invalid {
@@ -242,6 +243,16 @@
     color: var(--muted);
     font-size: 0.82rem;
   }
+}
+
+// zebra და hover ადრე LexiconsForAdmin.scss-ის კლასის გარეშე tr წესებიდან მოდიოდა.
+// :where() სპეციფიკურობას ძველ დონეზე ტოვებს, რომ .is-invalid-ისა და .has-warning-ის ფონი არ გადაიფაროს.
+:where(.add-words-table-wrap) tr:nth-child(even) {
+  background: #f7fafd;
+}
+
+:where(.add-words-table-wrap) tr:hover {
+  background: #eaf6fb;
 }
 
 .add-words-messages {

@@ -17,6 +17,12 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 0.95rem;
+  // ფონი, კუთხეები, ზედა დაშორება, სათაურის ფერი, zebra და checkbox-ის ფერი ადრე
+  // LexiconsForAdmin.scss-ის კლასის გარეშე table წესებიდან მოდიოდა.
+  margin-top: 1.5rem;
+  background: #fafbfc;
+  border-radius: 8px;
+  overflow: hidden;
 
   th,
   td {
@@ -28,6 +34,12 @@
   th {
     background: #f4f4f4;
     font-weight: 600;
+    color: #333;
+  }
+
+  // hover-ზე ადრე, რომ hover-მა გადაფაროს (სპეციფიკურობა ერთნაირია).
+  tr:nth-child(even) {
+    background: #f7fafd;
   }
 
   tr:hover {
@@ -42,6 +54,7 @@
     cursor: pointer;
     width: 16px;
     height: 16px;
+    accent-color: #1976d2;
 
     &:disabled {
       cursor: not-allowed;
