@@ -202,6 +202,272 @@
     color: var(--muted);
   }
 
+  // პროგრესის ფილტრი („ყველა / დაწყებული / მზადაა“); ღილაკის საბაზო სტილი გადაფარულია.
+  .my-texts-filters {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 4px;
+    border-radius: 10px;
+    background: #eef3f7;
+    padding: 3px;
+
+    // სახელი და რიცხვი ცალ-ცალკე ხაზზე, რომ ვიწრო სიაში სამივე ღილაკი ერთნაირი იყოს.
+    button {
+      display: flex;
+      flex: 1 1 0;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      padding: 5px 4px;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.25;
+
+      span {
+        font-size: 0.74rem;
+        font-weight: 600;
+        opacity: 0.75;
+      }
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.6);
+      }
+
+      &.is-active {
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(19, 53, 77, 0.15);
+        color: var(--green);
+      }
+    }
+  }
+
+  .my-texts-ready {
+    border-radius: 6px;
+    background: #dff3ea;
+    padding: 1px 6px;
+    color: #0b5b42;
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  // პროგრესის ზოლი: სიის ელემენტში და არჩეული ტექსტის თავზე.
+  .my-texts-progress-bar {
+    display: block;
+    overflow: hidden;
+    height: 4px;
+    border-radius: 999px;
+    background: #e3ebf1;
+
+    > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--green);
+      transition: width 0.3s ease;
+    }
+  }
+
+  .my-texts-item .my-texts-progress-bar {
+    margin-top: 4px;
+  }
+
+  .my-texts-status {
+    display: inline-block;
+    border-radius: 6px;
+    padding: 1px 7px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+
+    &.is-learned {
+      background: #dff3ea;
+      color: #0b5b42;
+    }
+
+    &.is-needs {
+      background: #fff1d6;
+      color: #7a4b00;
+    }
+
+    &.is-new {
+      background: #eef3f7;
+      color: #456176;
+    }
+  }
+
+  // სწავლის პანელი: პროგრესი, ნაბიჯები და აქტიური თამაში.
+  .text-learning {
+    margin: 0 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #fbfdfe;
+    padding: 14px;
+  }
+
+  .text-learning-progress {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 12px;
+
+    .my-texts-progress-bar {
+      height: 8px;
+    }
+
+    p {
+      margin: 0;
+      font-size: 0.85rem;
+    }
+  }
+
+  .text-learning-progress-label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .text-learning-steps {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+    counter-reset: learning-step;
+  }
+
+  .text-learning-step {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    justify-content: space-between;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: #fff;
+    padding: 10px 12px;
+    counter-increment: learning-step;
+
+    &.is-done {
+      background: #f2faf6;
+
+      .text-learning-step-body strong::before {
+        content: "✓";
+        background: var(--green);
+        color: #fff;
+      }
+    }
+  }
+
+  .text-learning-step-body {
+    flex: 1 1 220px;
+    min-width: 0;
+
+    strong {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+
+      &::before {
+        content: counter(learning-step);
+        display: inline-grid;
+        place-items: center;
+        flex: 0 0 auto;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #e3ebf1;
+        color: var(--ink);
+        font-size: 0.78rem;
+      }
+    }
+
+    p {
+      margin: 4px 0 0 30px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+  }
+
+  .text-learning-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .text-learning-button,
+  .text-learning-icon-button {
+    border: 1px solid var(--green);
+    border-radius: 9px;
+    background: #fff;
+    padding: 7px 12px;
+    color: var(--green);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+
+    &:hover,
+    &.is-active {
+      background: var(--green);
+      color: #fff;
+    }
+  }
+
+  .text-learning-icon-button {
+    padding: 5px 9px;
+    line-height: 1;
+  }
+
+  .text-learning-options {
+    label {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    select {
+      border: 1px solid #b8cad8;
+      border-radius: 8px;
+      background: #fff;
+      padding: 5px 8px;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 600;
+    }
+  }
+
+  .text-learning-game {
+    margin-top: 12px;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+
+  .text-learning-game-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .text-learning-game-tools {
+    display: flex;
+    gap: 6px;
+  }
+
+  .text-learning-hint {
+    margin: 6px 0 10px;
+    font-size: 0.85rem;
+    line-height: 1.45;
+  }
+
   @media (max-width: 760px) {
     .my-texts-layout {
       grid-template-columns: minmax(0, 1fr);
