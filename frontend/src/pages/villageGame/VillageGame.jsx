@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { createVillageGame } from "./createVillageGame";
-import { ITEMS, pickOptions } from "./villageMap";
+import { DOORS, ITEMS, PLACES, START_PLACE } from "./places";
+import ActionButton from "./ActionButton";
 import DirectionPad from "./DirectionPad";
-import QuestionDialog from "./QuestionDialog";
+import MiniMap, { MiniMapLegend } from "./MiniMap";
+import WriteDialog from "./WriteDialog";
 import "./VillageGame.scss";
 
 const FONT_SAMPLE = ITEMS.map(({ word }) => word).join("");
@@ -15,8 +17,16 @@ const playSound = (name) => {
 function VillageGame() {
   const stageRef = useRef(null);
   const gameRef = useRef(null);
+  const mapHeroRef = useRef(null);
   const [status, setStatus] = useState("loading");
+  const [placeId, setPlaceId] = useState(START_PLACE);
+  const [stones, setStones] = useState([]);
+  const [read, setRead] = useState([]);
+  const [nearId, setNearId] = useState(null);
+  // ცხოველები, რომლებიც თავიანთ ადგილას აღარ არიან; null ნიშნავს, რომ პერსონაჟთან ერთად არიან.
+  const [movedItems, setMovedItems] = useState({});
   const [question, setQuestion] = useState(null);
+  const [way, setWay] = useState("pick");
   const [found, setFound] = useState([]);
   const [missed, setMissed] = useState([]);
 
@@ -32,10 +42,11 @@ function VillageGame() {
         gameRef.current = createVillageGame(stageRef.current, {
           onReady: () => setStatus("ready"),
           onError: () => setStatus("error"),
-          onMeet: (id) => {
-            const item = ITEMS.find((candidate) => candidate.id === id);
-            setQuestion({ item, options: pickOptions(item), wrong: [], solved: false });
-          },
+          onMove: (x, y) => mapHeroRef.current?.setAttribute("transform", `translate(${x} ${y})`),
+          onScatter: setStones,
+          onRead: (id) => setRead((prev) => (prev.includes(id) ? prev : [...prev, id])),
+          onNear: setNearId,
+          onItemMove: (id, spot) => setMovedItems((prev) => ({ ...prev, [id]: spot })),
         });
       } catch (error) {
         console.error("თამაში ვერ გაეშვა:", error);
@@ -51,9 +62,24 @@ function VillageGame() {
     };
   }, []);
 
-  const handleAnswer = (word) => {
-    const { item, wrong, solved } = question;
-    if (solved || wrong.includes(word)) return;
+  const nearItem = ITEMS.find(({ id }) => id === nearId && !found.includes(id));
+  const readyItem = ITEMS.find(({ id, action }) => id === nearId && action && found.includes(id));
+  const isRiding = movedItems.horse === null;
+  const nearDoor = DOORS.find(({ id }) => id === nearId);
+  const readWords = read.map((id) => ITEMS.find((item) => item.id === id).word);
+
+  const handleWrite = () => {
+    gameRef.current.pause();
+    setQuestion({ item: nearItem, wrongWord: null, solved: false });
+  };
+
+  const handleEnter = () => {
+    gameRef.current.enter(nearDoor.to);
+    setPlaceId(nearDoor.to);
+  };
+
+  const handleSubmit = (word) => {
+    const { item } = question;
 
     if (word === item.word) {
       playSound("success");
@@ -62,7 +88,7 @@ function VillageGame() {
       gameRef.current.markFound(item.id);
     } else {
       playSound("error");
-      setQuestion({ ...question, wrong: [...wrong, word] });
+      setQuestion({ ...question, wrongWord: word });
       setMissed((prev) => (prev.includes(item.id) ? prev : [...prev, item.id]));
     }
   };
@@ -78,6 +104,9 @@ function VillageGame() {
   const handleStartOver = () => {
     setFound([]);
     setMissed([]);
+    setRead([]);
+    setMovedItems({});
+    setPlaceId(START_PLACE);
     gameRef.current.startOver();
   };
 
@@ -86,10 +115,12 @@ function VillageGame() {
       <div className="village-game__header">
         <h1>სიტყვები სოფელში</h1>
         <p className="village-game__score">
-          ნაპოვნია: <strong>{found.length}/{ITEMS.length}</strong>
+          წაწერილია: <strong>{found.length}/{ITEMS.length}</strong>
         </p>
       </div>
-      <p className="village-game__hint">იარე ისრებით და მიუახლოვდი საგანს, რომელსაც „?“ ადგას.</p>
+      <p className="village-game__hint">
+        წაიკითხე თუშური სიტყვები ქვებზე და დაიმახსოვრე. მერე იპოვე, რასაც ისინი ნიშნავს, გარეთ ან სახლში, და წააწერე.
+      </p>
 
       <div className="village-game__stage">
         <div ref={stageRef} className="village-game__canvas" />
@@ -105,19 +136,45 @@ function VillageGame() {
           <DirectionPad onChange={(direction, pressed) => gameRef.current?.setDirection(direction, pressed)} />
         )}
 
+        {nearItem && !question && (
+          <ActionButton
+            key={nearId}
+            label="წააწერე"
+            description={`წააწერე სიტყვა: ${nearItem.translation}`}
+            onClick={handleWrite}
+          />
+        )}
+        {readyItem && !question && !isFinished && (
+          <ActionButton key={nearId} label={readyItem.action} onClick={() => gameRef.current.act(nearId)} />
+        )}
+        {nearDoor && <ActionButton key={nearId} label={nearDoor.label} onClick={handleEnter} />}
+
+        {isRiding && !question && !isFinished && (
+          <button
+            type="button"
+            className="village-game__dismount"
+            aria-label="ჩამოდი ცხენიდან"
+            onClick={() => gameRef.current.dismount()}
+          >
+            ჩამოდი
+          </button>
+        )}
+
         {question && (
-          <QuestionDialog
-            key={question.item.id}
+          <WriteDialog
             question={question}
-            onAnswer={handleAnswer}
+            readWords={readWords}
+            way={way}
+            onWayChange={setWay}
+            onSubmit={handleSubmit}
             onClose={handleClose}
           />
         )}
 
         {isFinished && (
           <div className="village-game__overlay">
-            <div className="village-game__dialog" role="status">
-              <h2>ყველა სიტყვა იპოვე!</h2>
+            <div className="village-game__dialog village-game__dialog--result" role="status">
+              <h2>ყველა სიტყვა წააწერე!</h2>
               <ul className="village-game__words">
                 {ITEMS.map(({ id, word, translation }) => (
                   <li key={id}>
@@ -126,7 +183,7 @@ function VillageGame() {
                 ))}
               </ul>
               <p className="village-game__feedback">
-                პირველივე ცდაზე გამოიცანი: {ITEMS.length - missed.length}/{ITEMS.length}
+                პირველივე ცდაზე დაწერე: {ITEMS.length - missed.length}/{ITEMS.length}
               </p>
               <button type="button" className="village-game__primary" onClick={handleStartOver}>
                 თავიდან თამაში
@@ -134,6 +191,19 @@ function VillageGame() {
             </div>
           </div>
         )}
+      </div>
+
+      <div className="village-game__footer">
+        <MiniMap
+          key={placeId}
+          place={PLACES[placeId]}
+          heroRef={mapHeroRef}
+          stones={stones}
+          readIds={read}
+          foundIds={found}
+          movedItems={movedItems}
+        />
+        <MiniMapLegend place={PLACES[placeId]} />
       </div>
     </div>
   );

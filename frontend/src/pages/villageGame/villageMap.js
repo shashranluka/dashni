@@ -1,25 +1,87 @@
-// თამაშის შიგთავსი: რუკა, საგნები და სიტყვები. ახალი საგნის დასამატებლად
-// საკმარისია ITEMS-ში ჩანაწერი და villageArt.js-ში იმავე id-ის ნახატი.
+// სოფელი: რუკა, საგნები და სიტყვები.
 //
 // x, y არის წერტილი, სადაც საგანი მიწას ეხება. body მის ძირთან არსებული
 // მართკუთხედია, რომელშიც პერსონაჟი ვერ გაივლის.
 
-export const WORLD = { width: 1600, height: 1100 };
+const TOWER_BODY = { width: 104, height: 40 };
 
-export const HERO_START = { x: 800, y: 660 };
-
-export const ITEMS = [
+const ITEMS = [
   { id: "cauldron", word: "ჰერწ", translation: "ქვაბი", x: 590, y: 440, body: { width: 70, height: 24 } },
   { id: "fire", word: "წე", translation: "ცეცხლი", x: 890, y: 350, body: { width: 80, height: 26 } },
   { id: "bird", word: "ჰ̧აწუკ", translation: "ჩიტი", x: 1330, y: 690, body: { width: 74, height: 26 } },
   { id: "strawberry", word: "მარწყვ", translation: "მარწყვი", x: 330, y: 880, body: { width: 90, height: 26 } },
   { id: "bear", word: "ჩა", translation: "დათვი", x: 1230, y: 1000, body: { width: 84, height: 28 } },
+
+  // ამათ სახელის წაწერის შემდეგ ახალი შესაძლებლობა ემატება. reward მოთამაშეს ამას უხსნის,
+  // action კი ღილაკია, რომელიც საგანთან მერე ჩნდება.
+  {
+    id: "hut",
+    word: "წა",
+    translation: "სახლი",
+    reward: "კარი გაიღო: ახლა შიგნით შესვლა შეგიძლია.",
+    x: 390,
+    y: 400,
+    body: { width: 156, height: 50 },
+  },
+  {
+    id: "tower",
+    word: "კოშკ",
+    translation: "კოშკი",
+    reward: "ახლა კოშკზე ასვლა და სოფლის ზემოდან დათვალიერება შეგიძლია.",
+    action: "ადი კოშკზე",
+    x: 1100,
+    y: 360,
+    body: TOWER_BODY,
+  },
+  {
+    id: "horse",
+    word: "დონ",
+    translation: "ცხენი",
+    reward: "ახლა ცხენზე შეჯდომა შეგიძლია: ორჯერ სწრაფად ივლი.",
+    action: "შეჯექი ცხენზე",
+    x: 1290,
+    y: 330,
+    body: { width: 92, height: 24 },
+  },
+  {
+    id: "dog",
+    word: "ფჰ̧უ",
+    translation: "ძაღლი",
+    reward: "ძაღლი თან გამოგყვება და წაუკითხავ ქვებთან მიგიყვანს.",
+    x: 215,
+    y: 500,
+    body: { width: 60, height: 18 },
+  },
+  {
+    id: "appletree",
+    word: "ხენ",
+    translation: "ხე",
+    reward: "ხიდან ვაშლი ჩამოვარდა. სახელი მასაც სჭირდება.",
+    x: 730,
+    y: 905,
+    body: { width: 36, height: 16 },
+  },
+  // requires: რომელ საგანს უნდა ეწეროს სახელი, სანამ ეს გამოჩნდება. fall: საიდან ვარდება.
+  {
+    id: "apple",
+    word: "ჴორ",
+    translation: "ვაშლი",
+    requires: "appletree",
+    x: 900,
+    y: 890,
+    fall: { x: -115, y: -75 },
+    body: { width: 34, height: 14 },
+  },
 ];
 
-// სიტყვები, რომლებიც მხოლოდ არასწორ პასუხებად გამოჩნდება.
-const EXTRA_WORDS = ["ქოხ", "კალათ", "აკვან", "მოთთ"];
-
-const OPTION_COUNT = 3;
+// ადგილები, სადაც სიტყვიანი ქვა შეიძლება იდოს: ხე არ ფარავს, ბილიკს არ კეტავს
+// და საგნებისგან მოშორებულია, რომ მასთან მდგომმა წარწერა ვერ დაინახოს.
+const STONE_SPOTS = [
+  [320, 170], [650, 200], [920, 200], [470, 210], [80, 270], [560, 310], [710, 330], [1520, 340],
+  [1320, 460], [1200, 520], [930, 540], [460, 550], [1420, 560], [1130, 630], [360, 640], [660, 670],
+  [450, 740], [230, 750], [1010, 760], [80, 770], [1320, 820], [1190, 870], [800, 1050], [320, 1060],
+  [580, 1060], [80, 1070], [1520, 1070],
+].map(([x, y]) => ({ x, y }));
 
 const TREE_BODY = { width: 26, height: 14 };
 
@@ -30,24 +92,32 @@ const TREES = [
   [1040, 560], [540, 690], [250, 640],
 ];
 
-export const SCENERY = [
-  { image: "hut", x: 390, y: 400, body: { width: 156, height: 50 } },
-  { image: "tower", x: 200, y: 370, body: { width: 104, height: 40 } },
-  { image: "tower", x: 1100, y: 360, body: { width: 104, height: 40 } },
+const SCENERY = [
+  { image: "tower", x: 200, y: 370, body: TOWER_BODY },
   ...TREES.map(([x, y]) => ({ image: "tree", x, y, body: TREE_BODY })),
 ];
 
-const shuffle = (list) => {
-  const result = [...list];
-  for (let i = result.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
-};
-
-// სწორი პასუხი და შემთხვევით არჩეული არასწორები, არეული თანმიმდევრობით.
-export const pickOptions = (item) => {
-  const others = [...ITEMS.map(({ word }) => word), ...EXTRA_WORDS].filter((word) => word !== item.word);
-  return shuffle([item.word, ...shuffle(others).slice(0, OPTION_COUNT - 1)]);
+export const VILLAGE = {
+  id: "village",
+  ground: "ground",
+  size: { width: 1600, height: 1100 },
+  heroStart: { x: 800, y: 660 },
+  // აქ ხვდება პერსონაჟი სახლიდან გამოსვლისას: კართან ახლოს, მაგრამ არა ზედ მასთან.
+  arrival: { x: 390, y: 470 },
+  items: ITEMS,
+  doors: [
+    {
+      id: "house-door",
+      to: "house",
+      label: "შედი სახლში",
+      requires: "hut",
+      x: 390,
+      y: 400,
+      body: { width: 40, height: 50 },
+    },
+  ],
+  walls: [],
+  scenery: SCENERY,
+  signs: [],
+  stoneSpots: STONE_SPOTS,
 };
