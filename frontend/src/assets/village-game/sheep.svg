@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="96" viewBox="0 0 140 96">
+<ellipse cx="70" cy="88" rx="62" ry="7" fill="#1d2b12" opacity=".25"/>
+  <g transform="translate(42 68) scale(-0.86 0.86)"><path d="M-15-12V0M-5-10V0M8-10V0M17-12V0" stroke="#4a4038" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#e6e0d2"><circle cx="-18" cy="-22" r="11"/><circle cx="18" cy="-20" r="11"/><circle cx="0" cy="-16" r="14"/></g>
+  <g fill="#faf6ec"><circle cx="-14" cy="-29" r="11"/><circle cx="0" cy="-33" r="13"/><circle cx="14" cy="-29" r="11"/><circle cx="-4" cy="-22" r="12"/><circle cx="10" cy="-21" r="10"/></g>
+  <path d="M21-41q8-5 14 2 5 8 1 15-5 5-10 1-8-8-5-18z" fill="#4a4038"/><path d="M20-38q-8-1-10 5 7 4 12-1z" fill="#3a312a"/><circle cx="24" cy="-42" r="6" fill="#faf6ec"/><circle cx="31" cy="-34" r="1.800" fill="#fff"/></g><g transform="translate(102 72) scale(0.86 0.86)"><path d="M-15-12V0M-5-10V0M8-10V0M17-12V0" stroke="#4a4038" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#e6e0d2"><circle cx="-18" cy="-22" r="11"/><circle cx="18" cy="-20" r="11"/><circle cx="0" cy="-16" r="14"/></g>
+  <g fill="#faf6ec"><circle cx="-14" cy="-29" r="11"/><circle cx="0" cy="-33" r="13"/><circle cx="14" cy="-29" r="11"/><circle cx="-4" cy="-22" r="12"/><circle cx="10" cy="-21" r="10"/></g>
+  <path d="M21-41q8-5 14 2 5 8 1 15-5 5-10 1-8-8-5-18z" fill="#4a4038"/><path d="M20-38q-8-1-10 5 7 4 12-1z" fill="#3a312a"/><circle cx="24" cy="-42" r="6" fill="#faf6ec"/><circle cx="31" cy="-34" r="1.800" fill="#fff"/></g><g transform="translate(68 90) scale(1.02 1.02)"><path d="M-15-12V0M-5-10V0M8-10V0M17-12V0" stroke="#4a4038" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#e6e0d2"><circle cx="-18" cy="-22" r="11"/><circle cx="18" cy="-20" r="11"/><circle cx="0" cy="-16" r="14"/></g>
+  <g fill="#faf6ec"><circle cx="-14" cy="-29" r="11"/><circle cx="0" cy="-33" r="13"/><circle cx="14" cy="-29" r="11"/><circle cx="-4" cy="-22" r="12"/><circle cx="10" cy="-21" r="10"/></g>
+  <path d="M21-41q8-5 14 2 5 8 1 15-5 5-10 1-8-8-5-18z" fill="#4a4038"/><path d="M20-38q-8-1-10 5 7 4 12-1z" fill="#3a312a"/><circle cx="24" cy="-42" r="6" fill="#faf6ec"/><circle cx="31" cy="-34" r="1.800" fill="#fff"/></g>
+</svg>

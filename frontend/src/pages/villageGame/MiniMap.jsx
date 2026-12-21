@@ -1,8 +1,8 @@
 import { ART } from "./villageArt";
 
-// ნიშნების ზომები 1600 ერთეულის სიგანის რუკაზეა გათვლილი, ამიტომ დიდი ჩანს:
+// ნიშნების ზომები 1100 ერთეულის სიმაღლის რუკაზეა გათვლილი, ამიტომ დიდი ჩანს:
 // ეკრანზე ყველაფერი დაახლოებით რვაჯერ მცირდება.
-const MARKS_WIDTH = 1600;
+const MARKS_HEIGHT = 1100;
 const ITEM_SIZE = 150;
 const ITEM_LIFT = 40;
 
@@ -82,7 +82,7 @@ function MiniMap({ place, heroRef, stones, readIds, foundIds, movedItems }) {
   const visibleItems = items
     .filter(({ id, requires }) => movedItems[id] !== null && (!requires || foundIds.includes(requires)))
     .map((item) => ({ ...item, ...movedItems[item.id] }));
-  const scale = `scale(${size.width / MARKS_WIDTH})`;
+  const scale = `scale(${size.height / MARKS_HEIGHT})`;
 
   return (
     <svg

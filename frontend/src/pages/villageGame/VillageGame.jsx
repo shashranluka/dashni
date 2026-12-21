@@ -25,6 +25,7 @@ function VillageGame() {
   const [nearId, setNearId] = useState(null);
   // ცხოველები, რომლებიც თავიანთ ადგილას აღარ არიან; null ნიშნავს, რომ პერსონაჟთან ერთად არიან.
   const [movedItems, setMovedItems] = useState({});
+  const [isLooking, setIsLooking] = useState(false);
   const [question, setQuestion] = useState(null);
   const [way, setWay] = useState("pick");
   const [found, setFound] = useState([]);
@@ -47,6 +48,7 @@ function VillageGame() {
           onRead: (id) => setRead((prev) => (prev.includes(id) ? prev : [...prev, id])),
           onNear: setNearId,
           onItemMove: (id, spot) => setMovedItems((prev) => ({ ...prev, [id]: spot })),
+          onLook: setIsLooking,
         });
       } catch (error) {
         console.error("თამაში ვერ გაეშვა:", error);
@@ -132,7 +134,7 @@ function VillageGame() {
           </p>
         )}
 
-        {status === "ready" && !question && !isFinished && (
+        {status === "ready" && !question && !isFinished && !isLooking && (
           <DirectionPad onChange={(direction, pressed) => gameRef.current?.setDirection(direction, pressed)} />
         )}
 
@@ -149,7 +151,7 @@ function VillageGame() {
         )}
         {nearDoor && <ActionButton key={nearId} label={nearDoor.label} onClick={handleEnter} />}
 
-        {isRiding && !question && !isFinished && (
+        {isRiding && !question && !isFinished && !isLooking && (
           <button
             type="button"
             className="village-game__dismount"

@@ -41,11 +41,11 @@ const NO_DIRECTION = { up: false, down: false, left: false, right: false };
 
 // ერთი ადგილი: სოფელი ან სახლი. რა დევს მასში, places.js-ის აღწერიდან ირკვევა.
 class PlaceScene extends Phaser.Scene {
-  constructor(place, pixelRatio, { onReady, onMove, onScatter, onRead, onNear, onItemMove, onError }) {
+  constructor(place, pixelRatio, { onReady, onMove, onScatter, onRead, onNear, onItemMove, onLook, onError }) {
     super(place.id);
     this.place = place;
     this.pixelRatio = pixelRatio;
-    this.callbacks = { onReady, onMove, onScatter, onRead, onNear, onItemMove, onError };
+    this.callbacks = { onReady, onMove, onScatter, onRead, onNear, onItemMove, onLook, onError };
   }
 
   preload() {
@@ -112,8 +112,12 @@ class PlaceScene extends Phaser.Scene {
     return obstacle;
   }
 
-  addPicture(image, { x, y }) {
-    return this.add.image(x, y, image).setOrigin(0.5, BASELINE).setScale(1 / ART_SCALE).setDepth(y);
+  addPicture(image, { x, y, isFlat }) {
+    return this.add
+      .image(x, y, image)
+      .setOrigin(0.5, BASELINE)
+      .setScale(1 / ART_SCALE)
+      .setDepth(isFlat ? 0 : y);
   }
 
   addThing(image, thing) {
@@ -135,7 +139,7 @@ class PlaceScene extends Phaser.Scene {
   }
 
   addItem(item) {
-    const picture = this.addPicture(item.id, item);
+    const picture = this.addPicture(item.brokenImage ?? item.id, item);
     const obstacle = this.addObstacle(item);
     const top = item.y - picture.displayHeight * BASELINE;
 
@@ -154,7 +158,7 @@ class PlaceScene extends Phaser.Scene {
 
     // წაწერილი სიტყვა საგნის თავზე რჩება, რომ მოთამაშემ კიდევ დაინახოს.
     const label = this.add
-      .text(item.x, top, item.word, {
+      .text(item.x, this.labelY(item, picture), item.word, {
         fontFamily: FONT,
         fontSize: "24px",
         color: "#ffffff",
@@ -182,8 +186,13 @@ class PlaceScene extends Phaser.Scene {
   moveItem(item, { x, y }) {
     item.x = x;
     item.y = y;
-    item.picture.setPosition(x, y).setDepth(y);
-    item.label.setPosition(x, y - item.picture.displayHeight * BASELINE);
+    item.picture.setPosition(x, y).setDepth(item.isFlat ? 0 : y);
+    item.label.setPosition(x, this.labelY(item, item.picture));
+  }
+
+  // სიტყვა საგნის თავზე ჩანს. ხიდზე კი პერსონაჟი დადის, ამიტომ იქ ქვემოთ წერია.
+  labelY({ y, isFlat }, picture) {
+    return isFlat ? y + 50 : y - picture.displayHeight * BASELINE;
   }
 
   addStone({ id, word }) {
@@ -382,7 +391,7 @@ class PlaceScene extends Phaser.Scene {
 
     this.releaseKeys();
     this.setNear(null);
-    this.isLooking = true;
+    this.setLooking(true);
     camera.stopFollow().removeBounds();
     camera.pan(width / 2, height / 2, time, "Sine.easeInOut");
     camera.zoomTo(Math.min(camera.width / width, camera.height / height), time, "Sine.easeInOut");
@@ -397,9 +406,14 @@ class PlaceScene extends Phaser.Scene {
       camera.zoomTo(this.pixelRatio, time, "Sine.easeInOut");
       this.time.delayedCall(time, () => {
         this.followHero();
-        this.isLooking = false;
+        this.setLooking(false);
       });
     });
+  }
+
+  setLooking(isLooking) {
+    this.isLooking = isLooking;
+    this.callbacks.onLook(isLooking);
   }
 
   setNear(id) {
@@ -433,7 +447,7 @@ class PlaceScene extends Phaser.Scene {
     this.setNear(null);
     this.placeHero(arrival);
     // ცხენი სახლში ვერ შედის და კართან გველოდება.
-    if (this.horse?.isRiding) this.horse.dismount({ x: arrival.x + 85, y: arrival.y + 10 });
+    if (this.horse?.isRiding) this.horse.dismount({ x: arrival.x - 90, y: arrival.y + 10 });
   }
 
   placeHero({ x, y }) {
@@ -452,6 +466,7 @@ class PlaceScene extends Phaser.Scene {
     item.marker.setVisible(false);
     item.label.setVisible(true);
 
+    if (item.brokenImage) this.repair(item);
     const fallen = this.items.find(({ requires }) => requires === id);
     if (fallen) this.dropItem(fallen);
     if (id === "dog") {
@@ -460,9 +475,18 @@ class PlaceScene extends Phaser.Scene {
     }
   }
 
-  // ხიდან ვარდება და თავის ადგილამდე მიგორავს. დაბრკოლება არ ხდება:
+  repair({ id, picture, obstacle }) {
+    picture.setTexture(id);
+    obstacle.body.enable = false;
+    if (!IS_CALM) this.tweens.add({ targets: picture, alpha: { from: 0.2, to: 1 }, duration: 700 });
+    // გაღმა დარჩენილ ქვებამდე გზა ახლა გაიხსნა.
+    this.dog?.chooseStone();
+  }
+
+  // ვაშლი ხიდან ვარდება და მიგორავს, ვედრო კი ჭიდან გადმოდის. დაბრკოლება არ ხდება:
   // პერსონაჟი შეიძლება სწორედ იქ იდგას.
-  dropItem({ x, y, fall, picture, marker }) {
+  dropItem(item) {
+    const { x, y, fall, picture, marker } = item;
     picture.setVisible(true);
     if (IS_CALM) {
       marker.setVisible(true);
@@ -473,11 +497,12 @@ class PlaceScene extends Phaser.Scene {
     this.tweens.add({
       targets: picture,
       x,
-      angle: 360,
-      delay: 500,
+      angle: fall.angle,
+      delay: fall.delay,
       duration: 900,
       ease: "Sine.easeOut",
-      onComplete: () => marker.setVisible(true),
+      // სწრაფმა მოთამაშემ სახელი შეიძლება მანამდე დააწეროს, სანამ საგანი გაჩერდება.
+      onComplete: () => marker.setVisible(this.isWaiting(item)),
     });
   }
 
@@ -502,6 +527,7 @@ class PlaceScene extends Phaser.Scene {
     this.horse?.reset();
     this.items.forEach((item) => {
       this.moveItem(item, this.place.items.find(({ id }) => id === item.id));
+      item.picture.setTexture(item.brokenImage ?? item.id);
       item.label.setVisible(false);
       this.hideUntilNeeded(item);
     });

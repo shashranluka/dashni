@@ -27,17 +27,12 @@ const shuffle = (list) => {
   return result;
 };
 
-const HUT = VILLAGE.items.find(({ id }) => id === "hut");
-const NEAR_HUT = 250;
-
-/**
- * ყოველი საგნის ქვას შემთხვევით ადგილს ურჩევს. სახლის ქვა ყოველთვის სახლთან
- * ახლოსაა: სანამ მას სახელი არ აწერია, შიგნით ვერ შევალთ.
- */
+/** ყოველი საგნის ქვას შემთხვევით ადგილს ურჩევს. ჯერ მათ, ვისი ქვაც ყველგან ვერ დაიდება. */
 export const pickStoneSpots = () => {
   const spots = shuffle(VILLAGE.stoneSpots);
-  const hutIndex = ITEMS.indexOf(HUT);
-  const nearIndex = spots.findIndex(({ x, y }) => Math.hypot(x - HUT.x, y - HUT.y) < NEAR_HUT);
-  [spots[hutIndex], spots[nearIndex]] = [spots[nearIndex], spots[hutIndex]];
-  return ITEMS.map(({ id }, index) => ({ id, ...spots[index] }));
+  const takeSpot = (fits) => spots.splice(spots.findIndex(fits), 1)[0];
+
+  const picky = ITEMS.filter(({ stoneFits }) => stoneFits);
+  const others = ITEMS.filter(({ stoneFits }) => !stoneFits);
+  return [...picky, ...others].map(({ id, stoneFits = () => true }) => ({ id, ...takeSpot(stoneFits) }));
 };

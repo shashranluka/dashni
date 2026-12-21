@@ -23,6 +23,7 @@ const FPS_LIMIT = 62;
  * @param {(id: string | null) => void} callbacks.onNear - რომელ საგანთან ან კართან დგას პერსონაჟი; null, თუ არცერთთან
  * @param {(id: string, spot: { x: number, y: number } | null) => void} callbacks.onItemMove - ცხოველი
  *   სხვა ადგილას გადავიდა; null, თუ ახლა პერსონაჟთან ერთადაა
+ * @param {(isLooking: boolean) => void} callbacks.onLook - კოშკიდან ზემოდან ყურება დაიწყო ან დასრულდა
  * @param {() => void} callbacks.onError
  */
 export const createVillageGame = (parent, callbacks) => {

@@ -36,9 +36,18 @@ class DogGuide {
 
     const { hero, stones, readIds, obstacles, place } = this.scene;
     const distance = ({ x, y }) => Math.hypot(x - hero.x, y - hero.y);
-    const [stone] = stones.filter(({ id }) => !readIds.has(id)).sort((a, b) => distance(a) - distance(b));
+    const unread = stones.filter(({ id }) => !readIds.has(id)).sort((a, b) => distance(a) - distance(b));
     const bodies = obstacles.getChildren().map(({ body }) => body).filter(({ enable }) => enable);
-    this.pathTo = stone ? createPathField(place.size, bodies, stone) : null;
+
+    this.pathTo = null;
+    // სანამ ხიდი ჩატეხილია, გაღმა დარჩენილ ქვებამდე გზა არ არის: მათ გამოვტოვებთ.
+    for (const stone of unread) {
+      const pathTo = createPathField(place.size, bodies, stone);
+      if (pathTo(hero, 0)) {
+        this.pathTo = pathTo;
+        return;
+      }
+    }
   }
 
   update(time, delta) {
