@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="170" viewBox="0 0 200 170">
+  <ellipse cx="102" cy="158" rx="92" ry="11" fill="#1d2b12" opacity=".22"/>
+  <path d="M22 78h156v80H22z" fill="#b5a390"/>
+  <g stroke="#958370" stroke-width="2" fill="none">
+    <path d="M22 98h156M22 118h156M22 138h156"/>
+    <path d="M48 78v20M88 78v20M140 78v20M34 98v20M66 98v20M160 98v20M46 118v20M144 118v20M32 138v20M62 138v20M158 138v20"/>
+  </g>
+  <path d="M100 14l94 62-8 12H14L6 76z" fill="#75583f"/>
+  <path d="M100 14l94 62-8 12h-86z" fill="#5f4632"/>
+  <path d="M58 44l-6 42M80 30l-4 56M122 30l4 56M144 44l6 42" stroke="#4a3626" stroke-width="2.500" opacity=".55"/>
+  <path d="M84 158v-42a16 16 0 0 1 32 0v42z" fill="#4c3120"/>
+  <path d="M88 158v-41a12 12 0 0 1 24 0v41z" fill="#8a5a36"/>
+  <circle cx="107" cy="136" r="2.200" fill="#f2c45a"/>
+  <g>
+    <path d="M36 106h28v24H36zM136 106h28v24h-28z" fill="#4c3120"/>
+    <path d="M39 109h22v18H39zM139 109h22v18h-22z" fill="#ffd98a"/>
+    <path d="M50 109v18M39 118h22M150 109v18M139 118h22" stroke="#4c3120" stroke-width="2"/>
+  </g>
+</svg>

@@ -15,6 +15,9 @@ function Home() {
         <Link to="/tusheti-construction" className="home-link-card">
           თუშეთში სახლის აშენება
         </Link>
+        <Link to="/village-game" className="home-link-card">
+          თამაში: სიტყვები სოფელში
+        </Link>
         <Link to="/lexicon-search" className="home-link-card">
           ლექსიკონებში ძიება
         </Link>

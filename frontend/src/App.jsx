@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Navbar from "./components/navbar/Navbar";
 import Home from "./pages/home/Home";
@@ -21,8 +22,14 @@ import RequirePrivateContributor from "./components/RequirePrivateContributor/Re
 import TushetiConstruction from "./pages/tushetiConstruction/TushetiConstruction";
 import PositionFinder from "./pages/positionFinder/PositionFinder";
 import NotFound from "./pages/notFound/NotFound";
+import VillageGameLoadError from "./pages/villageGame/VillageGameLoadError";
 import { AuthProvider } from "./context/AuthContext";
 import "./App.scss";
+
+// თამაშის ძრავა (Phaser) დიდია, ამიტომ მხოლოდ თამაშის გვერდის გახსნისას ჩამოიტვირთება.
+const VillageGame = lazy(() =>
+  import("./pages/villageGame/VillageGame").catch(() => ({ default: VillageGameLoadError })),
+);
 
 function AppContent() {
   return (
@@ -64,6 +71,14 @@ function AppContent() {
           />
           <Route path="/lexicon-search" element={<LexiconSearchPage />} />
           <Route path="/tusheti-construction" element={<TushetiConstruction />} />
+          <Route
+            path="/village-game"
+            element={
+              <Suspense fallback={<p style={{ padding: 40, textAlign: "center" }}>იტვირთება…</p>}>
+                <VillageGame />
+              </Suspense>
+            }
+          />
           {/* კოორდინატების მოსაძებნი ხელსაწყო — მხოლოდ dev სერვერზე, production-ში არ ჩანს. */}
           {import.meta.env.DEV && (
             <Route path="/position-finder" element={<PositionFinder />} />
