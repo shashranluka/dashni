@@ -275,14 +275,30 @@
 
   &__action {
     position: absolute;
-    left: 50%;
     bottom: 16px;
-    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px 6px 8px;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
     font-size: 1.1rem;
 
+    &--left {
+      left: 16px;
+    }
+
+    &--right {
+      right: 16px;
+    }
+
+    img {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+    }
+
     kbd {
-      margin-left: 6px;
       padding: 2px 6px;
       border-radius: 5px;
       background: rgba(255, 255, 255, 0.22);
@@ -290,35 +306,22 @@
       font-size: 0.75rem;
     }
 
-    // ტელეფონზე მარჯვნივ ისრებია, Enter კი არ არის.
+    // ტელეფონზე ქვემოთ ჯოისტიკებია, კლავიშები კი არ არის.
     @media (any-pointer: coarse) {
-      left: 12px;
-      transform: none;
+      bottom: 128px;
+      font-size: 0.95rem;
+
+      &--left {
+        left: 10px;
+      }
+
+      &--right {
+        right: 10px;
+      }
 
       kbd {
         display: none;
       }
-    }
-  }
-
-  &__dismount {
-    position: absolute;
-    left: 12px;
-    bottom: 16px;
-    min-height: 44px;
-    padding: 8px 14px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.92);
-    color: #074173;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-
-    &:hover {
-      background: #fff;
-    }
-
-    // ტელეფონზე ამ კუთხეში მოქმედების ღილაკია, ეს კი მის ზემოთ დგას.
-    @media (any-pointer: coarse) {
-      bottom: 76px;
     }
   }
 
@@ -389,6 +392,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      white-space: nowrap;
     }
 
     svg {
@@ -403,50 +407,106 @@
     }
   }
 
-  // ისრები მხოლოდ იქ ჩანს, სადაც ეკრანი შეხებით იმართება.
-  &__pad {
+  &__controls {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    margin-left: auto;
+    padding-right: 8px;
+    color: #1f3f63;
+    font-size: 0.85rem;
+    white-space: nowrap;
+
+    // ვიწრო ეკრანზე ერთმანეთის ქვეშ დგანან, ძალიან ვიწროზე კი ადგილი აღარ რჩება.
+    @media (max-width: 1040px) {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    @media (max-width: 760px) {
+      display: none;
+    }
+
+    li,
+    li > span {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    li > span {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    img {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #dcebcb;
+    }
+  }
+
+  &__keys {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+
+    kbd {
+      min-width: 24px;
+      box-sizing: border-box;
+      padding: 2px 6px;
+      border: 1px solid #c3cfdc;
+      border-bottom-width: 2px;
+      border-radius: 5px;
+      background: #f7fafc;
+      font-family: system-ui, sans-serif;
+      font-size: 0.8rem;
+      text-align: center;
+    }
+  }
+
+  // ჯოისტიკები მხოლოდ იქ ჩანს, სადაც ეკრანი შეხებით იმართება.
+  &__stick {
     display: none;
 
     @media (any-pointer: coarse) {
       position: absolute;
-      right: 12px;
-      bottom: 12px;
-      display: grid;
-      grid-template: repeat(3, 56px) / repeat(3, 56px);
-      // ღილაკებს შორის ცარიელი ადგილი შეხებას არ იჭერს.
-      pointer-events: none;
-    }
-  }
-
-  &__arrow {
-    padding: 0;
-    border-radius: 14px;
-    background: rgba(7, 65, 115, 0.72);
-    font-size: 1.3rem;
-    pointer-events: auto;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-touch-callout: none;
-
-    &:active {
-      background: #074173;
-    }
-
-    &--up {
-      grid-area: 1 / 2;
+      bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 110px;
+      height: 110px;
+      box-sizing: border-box;
+      border: 3px solid rgba(255, 255, 255, 0.75);
+      border-radius: 50%;
+      background: rgba(7, 65, 115, 0.35);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
     &--left {
-      grid-area: 2 / 1;
+      left: 10px;
     }
 
     &--right {
-      grid-area: 2 / 3;
+      right: 10px;
     }
 
-    &--down {
-      grid-area: 3 / 2;
+    img {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      pointer-events: none;
     }
   }
 }

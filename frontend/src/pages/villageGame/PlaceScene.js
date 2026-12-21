@@ -1,10 +1,14 @@
 import Phaser from "phaser";
 import DogGuide from "./DogGuide";
+import Hero from "./Hero";
 import HorseRide from "./HorseRide";
+import Inscription from "./Inscription";
+import PairCamera from "./PairCamera";
+import { HEROES } from "./heroes";
 import { ART, SHEET_ART } from "./villageArt";
 import { ITEMS, PLACES, pickStoneSpots } from "./places";
-import { ART_SCALE, BASELINE, IS_CALM } from "./sceneArt";
-import { createMoves, framesOf, HERO_VIEWS, SHEETS } from "./sheets";
+import { ART_SCALE, BASELINE, FONT, IS_CALM, LABEL_DEPTH } from "./sceneArt";
+import { createMoves, framesOf, SHEETS } from "./sheets";
 
 const GROUND_SCALE = 1.5;
 const GROUNDS = Object.values(PLACES).map(({ ground }) => ground);
@@ -13,7 +17,6 @@ const HERO_SPEED = 200;
 const RIDE_SPEED = 400;
 // პერსონაჟის თავამდე სიმაღლე, როცა ცხენზე ზის.
 const RIDER_HEIGHT = 138;
-const HERO_BODY = { width: 26, height: 14 };
 
 // რამდენ პიქსელზე უნდა მიუახლოვდეს პერსონაჟი საგანს, რომ სიტყვა წააწეროს,
 // კარს, რომ გაიაროს, და ქვას, რომ წარწერა დაინახოს.
@@ -21,30 +24,17 @@ const MEET_DISTANCE = 24;
 
 const STONE_BODY = { width: 50, height: 16 };
 
-// ქვის წარწერა გადიდებულ დაფაზე ჩნდება, ქვისა და პერსონაჟის თავს ზემოთ:
-// თვითონ ქვაზე რომ ეწეროს, წინ მდგომი პერსონაჟი დაფარავდა.
-const INSCRIPTION = { height: 58, padding: 22, gap: 10, radius: 16 };
-
-// წარწერები და ნიშნები ყოველთვის ყველაფრის ზემოთ ჩანს.
-const LABEL_DEPTH = 10000;
-
 // კოშკიდან გადახედვა: რამდენ ხანს გრძელდება ასვლა (და ჩამოსვლა) და ზემოთ ყოფნა.
 const CLIMB_TIME = 800;
 const LOOK_TIME = 5000;
 
-const FONT = '"ICL Symbol", sans-serif';
-
-const { KeyCodes } = Phaser.Input.Keyboard;
-
-const NO_DIRECTION = { up: false, down: false, left: false, right: false };
-
 // ერთი ადგილი: სოფელი ან სახლი. რა დევს მასში, places.js-ის აღწერიდან ირკვევა.
 class PlaceScene extends Phaser.Scene {
-  constructor(place, pixelRatio, { onReady, onMove, onScatter, onRead, onNear, onItemMove, onLook, onError }) {
+  constructor(place, pixelRatio, callbacks) {
     super(place.id);
     this.place = place;
     this.pixelRatio = pixelRatio;
-    this.callbacks = { onReady, onMove, onScatter, onRead, onNear, onItemMove, onLook, onError };
+    this.callbacks = callbacks;
   }
 
   preload() {
@@ -59,9 +49,6 @@ class PlaceScene extends Phaser.Scene {
 
   create() {
     createMoves(this, ART_SCALE);
-    this.touch = { ...NO_DIRECTION };
-    this.nearId = null;
-    this.readId = null;
     this.readIds = new Set();
     this.found = new Set();
     this.isLooking = false;
@@ -77,33 +64,27 @@ class PlaceScene extends Phaser.Scene {
     this.items = items.map((item) => this.addItem(item));
     this.stones = stoneSpots ? ITEMS.map((item) => this.addStone(item)) : [];
     this.goals = [...this.items, ...doors];
-    this.addInscription();
-
-    this.addHero();
-    this.addKeys();
+    this.heroes = HEROES.map((description) => new Hero(this, description));
+    this.physics.add.collider(this.heroes.map(({ sprite }) => sprite), this.obstacles);
+    // თითო პერსონაჟი თითო ქვას კითხულობს.
+    this.inscriptions = this.heroes.map(() => new Inscription(this));
 
     const itemOf = (id) => this.items.find((item) => item.id === id);
     this.horse = itemOf("horse") && new HorseRide(this, itemOf("horse"));
     this.dog = itemOf("dog") && new DogGuide(this, itemOf("dog"));
 
     this.physics.world.setBounds(0, 0, size.width, size.height);
-    // canvas ეკრანის ნამდვილ პიქსელებშია, რუკა კი CSS პიქსელებში.
-    this.cameras.main.setZoom(this.pixelRatio);
-    this.followHero();
+    this.pairCamera = new PairCamera(this.cameras.main, this.heroes, size, this.pixelRatio);
 
-    // POST_UPDATE-ზე პერსონაჟი უკვე ახალ ადგილზეა.
+    // POST_UPDATE-ზე პერსონაჟები უკვე ახალ ადგილზე არიან.
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, () => {
       this.horse?.update();
-      this.callbacks.onMove(this.hero.x, this.hero.y);
+      if (!this.isLooking) this.pairCamera.update();
+      this.heroes.forEach(({ id, x, y }) => this.callbacks.onMove(id, x, y));
     });
 
     if (stoneSpots) this.scatterStones();
     this.callbacks.onReady();
-  }
-
-  followHero() {
-    const { width, height } = this.place.size;
-    this.cameras.main.setBounds(0, 0, width, height).startFollow(this.hero, false, 0.12, 0.12);
   }
 
   addObstacle({ x, y, body }) {
@@ -202,93 +183,20 @@ class PlaceScene extends Phaser.Scene {
     return { ...stone, picture: this.addPicture("stone", stone), obstacle: this.addObstacle(stone) };
   }
 
-  addInscription() {
-    this.inscriptionBoard = this.add.graphics();
-    this.inscriptionText = this.add
-      .text(0, 0, "", {
-        fontFamily: FONT,
-        fontSize: "32px",
-        color: "#2b2c32",
-        padding: { x: 4, y: 8 },
-        resolution: ART_SCALE,
-      })
-      .setOrigin(0.5);
-    this.inscription = this.add
-      .container(0, 0, [this.inscriptionBoard, this.inscriptionText])
-      .setDepth(LABEL_DEPTH + 1)
-      .setVisible(false);
-  }
-
-  addHero() {
-    const { x, y } = this.place.heroStart;
-    this.hero = this.physics.add
-      .sprite(x, y, framesOf("hero"), 0)
-      .setOrigin(0.5, BASELINE)
-      .setScale(1 / ART_SCALE)
-      .setDepth(y)
-      .setCollideWorldBounds(true);
-
-    // body-ის ზომა ნახატის საკუთარ პიქსელებში იზომება, ამიტომ ART_SCALE-ზე მრავლდება.
-    this.hero.body
-      .setSize(HERO_BODY.width * ART_SCALE, HERO_BODY.height * ART_SCALE, false)
-      .setOffset(
-        ((SHEETS.hero.width - HERO_BODY.width) / 2) * ART_SCALE,
-        (SHEETS.hero.height * BASELINE - HERO_BODY.height) * ART_SCALE,
-      );
-
-    this.heroView = HERO_VIEWS[0];
-    this.physics.add.collider(this.hero, this.obstacles);
-  }
-
-  addKeys() {
-    const { keyboard } = this.input;
-    // ისრები გვერდს აღარ აგორებს. სხვა კლავიშებს ბრაუზერს არ ვართმევთ,
-    // თორემ სიტყვის წერისას Space ღილაკს ვეღარ დააჭერდა.
-    this.arrows = keyboard.addKeys({
-      up: KeyCodes.UP,
-      down: KeyCodes.DOWN,
-      left: KeyCodes.LEFT,
-      right: KeyCodes.RIGHT,
-    });
-    this.letters = keyboard.addKeys({ up: KeyCodes.W, down: KeyCodes.S, left: KeyCodes.A, right: KeyCodes.D }, false);
-  }
-
   update(time, delta) {
     // ძაღლი კოშკიდან ყურებისასაც აგრძელებს გზას, თორემ ადგილზე ირბენდა.
     this.dog?.update(delta);
     if (this.isLooking) return;
-    this.moveHero();
+    this.heroes.forEach((hero) => this.moveHero(hero));
     this.checkStones();
-    this.checkGoals();
+    this.heroes.forEach((hero) => this.checkGoals(hero));
   }
 
-  isPressed(direction) {
-    return this.arrows[direction].isDown || this.letters[direction].isDown || this.touch[direction];
-  }
-
-  moveHero() {
-    const dx = Number(this.isPressed("right")) - Number(this.isPressed("left"));
-    const dy = Number(this.isPressed("down")) - Number(this.isPressed("up"));
-
-    if (dx === 0 && dy === 0) {
-      this.stopHero();
-      return;
-    }
-
-    // setLength იმისთვის, რომ დიაგონალზე სიარული უფრო სწრაფი არ გამოვიდეს.
-    this.hero.body.velocity.set(dx, dy).setLength(this.horse?.isRiding ? RIDE_SPEED : HERO_SPEED);
-
-    const view = [dx !== 0 && "side", dy !== 0 && (dy < 0 ? "up" : "down")].filter(Boolean).join("-");
-    this.heroView = view;
-    this.hero.setFlipX(dx < 0);
-    this.playStep(this.hero, `hero-walk-${view}`);
-    // ვინც უფრო დაბლა დგას, ის უფრო ახლოსაა და წინ უნდა დაიხატოს.
-    this.hero.setDepth(this.hero.y);
-  }
-
-  stopHero() {
-    this.hero.setVelocity(0);
-    this.playIdle(this.hero, `hero-idle-${this.heroView}`);
+  moveHero(hero) {
+    const isRiding = this.horse?.carries(hero);
+    if (isRiding && !this.horse.isDrivenBy(hero)) return;
+    const direction = this.pairCamera.keepInView(hero, hero.wantedDirection());
+    hero.walk(direction, isRiding ? RIDE_SPEED : HERO_SPEED);
   }
 
   // დგომისას: სუნთქავს, თვალს ახამხამებს, კუდს აქნევს. თუ მოძრაობა შეზღუდულია, უბრალოდ დგას.
@@ -306,30 +214,22 @@ class PlaceScene extends Phaser.Scene {
     sprite.play({ key: move, startFrame });
   }
 
-  // წარწერა მხოლოდ მანამ ჩანს, სანამ პერსონაჟი ქვასთან დგას: სიტყვა უნდა დაიმახსოვროს.
+  // წარწერა მხოლოდ მანამ ჩანს, სანამ ვინმე ქვასთან დგას: სიტყვა უნდა დაიმახსოვროს.
   checkStones() {
-    const stone = this.stones.find((candidate) => this.distanceTo(candidate) < MEET_DISTANCE);
-    const readId = stone ? stone.id : null;
-    if (readId !== this.readId) {
-      this.readId = readId;
-      this.inscription.setVisible(Boolean(stone));
-      if (stone) {
-        this.writeInscription(stone.word);
-        this.readStone(stone.id);
-      }
-    }
-    if (!stone) return;
+    const reading = this.stones
+      .map((stone) => ({ stone, readers: this.heroes.filter((hero) => hero.distanceTo(stone) < MEET_DISTANCE) }))
+      .filter(({ readers }) => readers.length > 0);
 
-    const heroHeight = this.horse?.isRiding ? RIDER_HEIGHT : this.hero.displayHeight;
-    const top = Math.min(stone.y - stone.picture.displayHeight, this.hero.y - heroHeight);
-    // რუკის კიდესთან და ვიწრო ეკრანზე დაფა ხილულ ნაწილს არ უნდა გასცდეს.
-    const { left, right, top: viewTop } = this.cameras.main.worldView;
-    const { height, padding, gap } = INSCRIPTION;
-    const halfWidth = this.inscriptionText.width / 2 + padding + gap;
-    this.inscription.setPosition(
-      Phaser.Math.Clamp(stone.x, left + halfWidth, right - halfWidth),
-      Math.max(top - gap, viewTop + height + gap) - height / 2,
-    );
+    this.inscriptions.forEach((inscription, index) => {
+      if (!reading[index]) {
+        inscription.hide();
+        return;
+      }
+      const { stone, readers } = reading[index];
+      const heads = readers.map((hero) => hero.y - (this.horse?.carries(hero) ? RIDER_HEIGHT : hero.height));
+      inscription.show(stone.word, stone.x, Math.min(stone.y - stone.picture.displayHeight, ...heads));
+      this.readStone(stone.id);
+    });
   }
 
   readStone(id) {
@@ -339,69 +239,50 @@ class PlaceScene extends Phaser.Scene {
     this.dog?.chooseStone();
   }
 
-  writeInscription(word) {
-    this.inscriptionText.setText(word);
-    const { height, padding, radius } = INSCRIPTION;
-    const width = this.inscriptionText.width + padding * 2;
-    const board = [-width / 2, -height / 2, width, height, radius];
-    this.inscriptionBoard
-      .clear()
-      .fillStyle(0xd9d5cb)
-      .fillRoundedRect(...board)
-      .lineStyle(4, 0x6f6d69)
-      .strokeRoundedRect(...board);
-  }
-
-  checkGoals() {
-    const isClose = (goal) => this.distanceTo(goal) < MEET_DISTANCE;
+  checkGoals(hero) {
+    const isClose = (goal) => hero.distanceTo(goal) < MEET_DISTANCE;
     // ჯერ უსახელო საგნები და ღია კარი, მერე ისინი, ვისაც სახელი უკვე აწერია და რაღაც შეუძლია.
     const near =
       this.goals.find((goal) => this.isWaiting(goal) && isClose(goal)) ??
-      this.items.find((item) => this.canAct(item) && isClose(item));
-    this.setNear(near ? near.id : null);
+      this.items.find((item) => this.canAct(item, hero) && isClose(item));
+    this.setNear(hero, near ? near.id : null);
   }
 
   isWaiting({ id, requires }) {
     return !this.found.has(id) && (!requires || this.found.has(requires));
   }
 
-  canAct({ id, action }) {
-    return Boolean(action) && this.found.has(id) && !(id === "horse" && this.horse.isRiding);
+  canAct({ id, action }, hero) {
+    return Boolean(action) && this.found.has(id) && !(id === "horse" && this.horse.carries(hero));
+  }
+
+  heroOf(heroId) {
+    return this.heroes.find(({ id }) => id === heroId);
   }
 
   /** საგნის ღილაკი, რომელიც სახელის წაწერის შემდეგ ჩნდება. */
-  act(id) {
+  act(heroId, id) {
     if (id === "tower") this.climbTower();
-    if (id === "horse") this.horse.mount();
+    if (id === "horse") this.horse.mount(this.heroOf(heroId));
   }
 
-  dismount() {
-    this.horse.dismount(this.hero);
+  dismount(heroId) {
+    this.horse.dismount(this.heroOf(heroId));
   }
 
   // კამერა ისე შორდება, რომ მთელი სოფელი გამოჩნდეს, მერე კი უკან ბრუნდება.
   climbTower() {
-    const camera = this.cameras.main;
-    const { width, height } = this.place.size;
     const time = IS_CALM ? 1 : CLIMB_TIME;
 
     this.releaseKeys();
-    this.setNear(null);
+    this.forgetNear();
     this.setLooking(true);
-    camera.stopFollow().removeBounds();
-    camera.pan(width / 2, height / 2, time, "Sine.easeInOut");
-    camera.zoomTo(Math.min(camera.width / width, camera.height / height), time, "Sine.easeInOut");
+    this.pairCamera.showAll(time);
 
     this.time.delayedCall(time + LOOK_TIME, () => {
-      // რუკის კიდესთან კამერა პერსონაჟს ცენტრში ვერ დააყენებს, ამიტომ იქ ვბრუნდებით, სადაც მართლა დადგება.
-      const halfWidth = camera.width / this.pixelRatio / 2;
-      const halfHeight = camera.height / this.pixelRatio / 2;
-      const x = Phaser.Math.Clamp(this.hero.x, halfWidth, width - halfWidth);
-      const y = Phaser.Math.Clamp(this.hero.y, halfHeight, height - halfHeight);
-      camera.pan(x, y, time, "Sine.easeInOut");
-      camera.zoomTo(this.pixelRatio, time, "Sine.easeInOut");
+      this.pairCamera.goBack(time);
       this.time.delayedCall(time, () => {
-        this.followHero();
+        this.pairCamera.follow();
         this.setLooking(false);
       });
     });
@@ -412,22 +293,19 @@ class PlaceScene extends Phaser.Scene {
     this.callbacks.onLook(isLooking);
   }
 
-  setNear(id) {
-    if (id === this.nearId) return;
-    this.nearId = id;
-    this.callbacks.onNear(id);
+  setNear(hero, id) {
+    if (id === hero.nearId) return;
+    hero.nearId = id;
+    this.callbacks.onNear(hero.id, id);
   }
 
-  distanceTo({ x, y, body }) {
-    const dx = Math.max(Math.abs(this.hero.x - x) - (body.width + HERO_BODY.width) / 2, 0);
-    const dy = Math.max(y - body.height - this.hero.y, this.hero.y - HERO_BODY.height - y, 0);
-    return Math.hypot(dx, dy);
+  forgetNear() {
+    this.heroes.forEach((hero) => this.setNear(hero, null));
   }
 
   releaseKeys() {
-    this.touch = { ...NO_DIRECTION };
     this.input.keyboard.resetKeys();
-    this.stopHero();
+    this.heroes.forEach((hero) => hero.release());
   }
 
   pause() {
@@ -435,28 +313,23 @@ class PlaceScene extends Phaser.Scene {
     this.scene.pause();
   }
 
-  // პერსონაჟი სხვა ადგილას გადადის. აქ კარს ვაშორებთ, რომ დაბრუნებისას
-  // კარის ღილაკი მაშინვე არ გამოჩნდეს და Enter-მა უკან არ გააბრუნოს.
+  // პერსონაჟები სხვა ადგილას ერთად გადადიან. აქ კარს ვაშორებთ, რომ დაბრუნებისას
+  // კარის ღილაკი მაშინვე არ გამოჩნდეს და მოქმედების კლავიშმა უკან არ გააბრუნოს.
   leave() {
     const { arrival } = this.place;
     this.releaseKeys();
-    this.setNear(null);
-    this.placeHero(arrival);
-    // ცხენი სახლში ვერ შედის და კართან გველოდება.
-    if (this.horse?.isRiding) this.horse.dismount({ x: arrival.x - 90, y: arrival.y + 10 });
+    this.forgetNear();
+    // ცხენი სახლში ვერ შედის და კართან, პერსონაჟების უკან გველოდება.
+    if (this.horse?.riders.length) this.horse.leaveAt({ x: arrival.x - 95, y: arrival.y - 4 });
+    this.heroes.forEach((hero) => hero.placeBesides(arrival));
   }
 
-  placeHero({ x, y }) {
-    this.heroView = HERO_VIEWS[0];
-    this.hero.setFlipX(false).setDepth(y);
-    this.hero.body.reset(x, y);
+  setStick(heroId, direction) {
+    this.heroOf(heroId).stick = direction;
   }
 
-  setDirection(direction, pressed) {
-    this.touch[direction] = pressed;
-  }
-
-  markFound(id) {
+  /** @param {string} heroId - ვინ დააწერა სახელი: ძაღლი იმას გაჰყვება */
+  markFound(id, heroId) {
     const item = this.items.find((candidate) => candidate.id === id);
     this.found.add(id);
     item.marker.setVisible(false);
@@ -466,7 +339,7 @@ class PlaceScene extends Phaser.Scene {
     const fallen = this.items.find(({ requires }) => requires === id);
     if (fallen) this.dropItem(fallen);
     if (id === "dog") {
-      this.dog.start();
+      this.dog.start(this.heroOf(heroId));
       this.callbacks.onItemMove(id, null);
     }
   }
@@ -516,7 +389,7 @@ class PlaceScene extends Phaser.Scene {
 
   reset() {
     if (this.stones.length) this.scatterStones();
-    this.setNear(null);
+    this.forgetNear();
     this.found.clear();
     this.readIds.clear();
     this.dog?.stop();
@@ -527,7 +400,7 @@ class PlaceScene extends Phaser.Scene {
       item.label.setVisible(false);
       this.hideUntilNeeded(item);
     });
-    this.placeHero(this.place.heroStart);
+    this.heroes.forEach((hero) => hero.placeBesides(this.place.heroStart));
   }
 }
 

@@ -8,6 +8,7 @@ import appletree from "../../assets/village-game/appletree.svg?raw";
 import bear from "../../assets/village-game/bear.svg?raw";
 import bird from "../../assets/village-game/bird.svg?raw";
 import book from "../../assets/village-game/book.svg?raw";
+import boy from "../../assets/village-game/boy.svg?raw";
 import bridge from "../../assets/village-game/bridge.svg?raw";
 import brokenbridge from "../../assets/village-game/brokenbridge.svg?raw";
 import cauldron from "../../assets/village-game/cauldron.svg?raw";
@@ -16,11 +17,11 @@ import dog from "../../assets/village-game/dog.svg?raw";
 import egg from "../../assets/village-game/egg.svg?raw";
 import fire from "../../assets/village-game/fire.svg?raw";
 import fireplace from "../../assets/village-game/fireplace.svg?raw";
+import girl from "../../assets/village-game/girl.svg?raw";
 import glass from "../../assets/village-game/glass.svg?raw";
 import goat from "../../assets/village-game/goat.svg?raw";
 import ground from "../../assets/village-game/ground.svg?raw";
 import hat from "../../assets/village-game/hat.svg?raw";
-import hero from "../../assets/village-game/hero.svg?raw";
 import horse from "../../assets/village-game/horse.svg?raw";
 import house from "../../assets/village-game/house.svg?raw";
 import hut from "../../assets/village-game/hut.svg?raw";
@@ -45,12 +46,15 @@ import { SHEETS } from "./sheets";
 
 const toDataUrl = (svg) => `data:image/svg+xml;base64,${btoa(svg)}`;
 
+const cropped = (svg, { x, y, width, height }) =>
+  toDataUrl(
+    svg.replace(/width="\d+" height="\d+" viewBox="[^"]+"/, `width="${width}" height="${height}" viewBox="${x} ${y} ${width} ${height}"`),
+  );
+
 // კადრების ბადიდან მხოლოდ პირველს აჩვენებს: პატარა რუკისა და წაწერის ფანჯრისთვის.
 const firstFrame = (name, svg) => {
   const { width, height } = SHEETS[name];
-  return toDataUrl(
-    svg.replace(/width="\d+" height="\d+" viewBox="[^"]+"/, `width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"`),
-  );
+  return cropped(svg, { x: 0, y: 0, width, height });
 };
 
 export const ART = {
@@ -97,10 +101,15 @@ export const ART = {
 export const SHEET_ART = {
   bear: toDataUrl(bear),
   bird: toDataUrl(bird),
+  boy: toDataUrl(boy),
   dog: toDataUrl(dog),
+  girl: toDataUrl(girl),
   goat: toDataUrl(goat),
-  hero: toDataUrl(hero),
   horse: toDataUrl(horse),
   rabbit: toDataUrl(rabbit),
   sheep: toDataUrl(sheep),
 };
+
+// პერსონაჟების სახეები ღილაკებისთვის.
+const FACE = { x: 11, y: 4, width: 42, height: 42 };
+export const FACES = { girl: cropped(girl, FACE), boy: cropped(boy, FACE) };

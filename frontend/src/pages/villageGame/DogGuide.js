@@ -21,13 +21,14 @@ const TURN_PAUSE = 180;
 
 /**
  * DogGuide
- * ძაღლი, რომელსაც სახელი უკვე აწერია: პერსონაჟს თან დაჰყვება და უახლოესი
+ * ძაღლი, რომელსაც სახელი უკვე აწერია: ვინც დაარქვა, იმას თან დაჰყვება და უახლოესი
  * წაუკითხავი ქვისკენ მიუძღვება. როცა ყველა ქვა წაკითხულია, უბრალოდ გვერდით დადის.
  */
 class DogGuide {
   constructor(scene, item) {
     this.scene = scene;
     this.item = item;
+    this.hero = null;
     this.isFollowing = false;
     this.isRunning = false;
     this.turn = "";
@@ -36,7 +37,8 @@ class DogGuide {
     this.pathTo = null;
   }
 
-  start() {
+  start(hero) {
+    this.hero = hero;
     this.isFollowing = true;
     this.item.obstacle.body.enable = false;
     this.chooseStone();
@@ -56,7 +58,8 @@ class DogGuide {
   chooseStone() {
     if (!this.isFollowing) return;
 
-    const { hero, stones, readIds, obstacles, place } = this.scene;
+    const { hero } = this;
+    const { stones, readIds, obstacles, place } = this.scene;
     const distance = ({ x, y }) => Math.hypot(x - hero.x, y - hero.y);
     const unread = stones.filter(({ id }) => !readIds.has(id)).sort((a, b) => distance(a) - distance(b));
     const bodies = obstacles.getChildren().map(({ body }) => body).filter(({ enable }) => enable);
@@ -75,8 +78,7 @@ class DogGuide {
   update(delta) {
     if (!this.isFollowing) return;
 
-    const { hero } = this.scene;
-    const { item, velocity } = this;
+    const { hero, item, velocity } = this;
     const beside = { x: hero.x + (item.x < hero.x ? -SIDE_DISTANCE : SIDE_DISTANCE), y: hero.y + 2 };
     const goal = this.pathTo?.(hero, LEAD_STEPS) ?? beside;
 
