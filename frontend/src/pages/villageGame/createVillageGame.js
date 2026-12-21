@@ -17,12 +17,14 @@ const FPS_LIMIT = 62;
  * @param {HTMLElement} parent - ელემენტი, რომელსაც CSS-ით აქვს ზომა მიცემული
  * @param {object} callbacks
  * @param {() => void} callbacks.onReady
- * @param {(x: number, y: number) => void} callbacks.onMove - ყოველ კადრზე, პერსონაჟის ადგილი
+ * @param {(heroId: string, x: number, y: number) => void} callbacks.onMove - ყოველ კადრზე, თითო პერსონაჟის ადგილი
  * @param {(stones: { id: string, x: number, y: number }[]) => void} callbacks.onScatter - სად დაიდო რომელი საგნის ქვა
- * @param {(id: string) => void} callbacks.onRead - პერსონაჟი მივიდა ქვასთან და სიტყვა წაიკითხა
- * @param {(id: string | null) => void} callbacks.onNear - რომელ საგანთან ან კართან დგას პერსონაჟი; null, თუ არცერთთან
+ * @param {(id: string) => void} callbacks.onRead - რომელიმე პერსონაჟი მივიდა ქვასთან და სიტყვა წაიკითხა
+ * @param {(heroId: string, id: string | null) => void} callbacks.onNear - რომელ საგანთან ან კართან დგას პერსონაჟი;
+ *   null, თუ არცერთთან
  * @param {(id: string, spot: { x: number, y: number } | null) => void} callbacks.onItemMove - ცხოველი
- *   სხვა ადგილას გადავიდა; null, თუ ახლა პერსონაჟთან ერთადაა
+ *   სხვა ადგილას გადავიდა; null, თუ ახლა პერსონაჟებთან ერთადაა
+ * @param {(heroIds: string[]) => void} callbacks.onRide - ვინ ზის ცხენზე
  * @param {(isLooking: boolean) => void} callbacks.onLook - კოშკიდან ზემოდან ყურება დაიწყო ან დასრულდა
  * @param {() => void} callbacks.onError
  */
@@ -67,12 +69,12 @@ export const createVillageGame = (parent, callbacks) => {
   resizeObserver.observe(parent);
 
   return {
-    setDirection: (direction, pressed) => active.setDirection(direction, pressed),
-    markFound: (id) => active.markFound(id),
+    setStick: (heroId, direction) => active.setStick(heroId, direction),
+    markFound: (id, heroId) => active.markFound(id, heroId),
     pause: () => active.pause(),
     resume: () => active.scene.resume(),
-    act: (id) => active.act(id),
-    dismount: () => active.dismount(),
+    act: (heroId, id) => active.act(heroId, id),
+    dismount: (heroId) => active.dismount(heroId),
     enter: (placeId) => {
       active.leave();
       show(placeId);

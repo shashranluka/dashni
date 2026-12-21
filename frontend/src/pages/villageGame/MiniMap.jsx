@@ -1,4 +1,6 @@
+import { Fragment } from "react";
 import { ART } from "./villageArt";
+import { besides, HEROES } from "./heroes";
 
 // ნიშნების ზომები 1100 ერთეულის სიმაღლის რუკაზეა გათვლილი, ამიტომ დიდი ჩანს:
 // ეკრანზე ყველაფერი დაახლოებით რვაჯერ მცირდება.
@@ -6,8 +8,8 @@ const MARKS_HEIGHT = 1100;
 const ITEM_SIZE = 150;
 const ITEM_LIFT = 40;
 
-function HeroDot() {
-  return <circle r="44" fill="#d8263c" stroke="#fff" strokeWidth="16" />;
+function HeroDot({ color }) {
+  return <circle r="44" fill={color} stroke="#fff" strokeWidth="16" />;
 }
 
 function StoneDot({ read }) {
@@ -25,12 +27,18 @@ function ItemRing({ found }) {
 }
 
 // size: ნიშნის ნახევარსიგანე, რომ ყველა ნიშანი განმარტებაში ერთი სიდიდის გამოჩნდეს.
+function LegendMark({ children, size }) {
+  return (
+    <svg viewBox={`${-size} ${-size} ${size * 2} ${size * 2}`} aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
 function LegendRow({ children, label, size }) {
   return (
     <li>
-      <svg viewBox={`${-size} ${-size} ${size * 2} ${size * 2}`} aria-hidden="true">
-        {children}
-      </svg>
+      <LegendMark size={size}>{children}</LegendMark>
       {label}
     </li>
   );
@@ -42,9 +50,16 @@ const visibleDoors = ({ doors }) => doors.filter(({ requires }) => !requires);
 export function MiniMapLegend({ place }) {
   return (
     <ul className="village-game__legend">
-      <LegendRow label="შენ" size={60}>
-        <HeroDot />
-      </LegendRow>
+      <li>
+        {HEROES.map(({ id, name, color }) => (
+          <Fragment key={id}>
+            <LegendMark size={60}>
+              <HeroDot color={color} />
+            </LegendMark>
+            {name}
+          </Fragment>
+        ))}
+      </li>
       {visibleDoors(place).length > 0 && (
         <LegendRow label="კარი" size={90}>
           <DoorMark />
@@ -72,12 +87,12 @@ export function MiniMapLegend({ place }) {
 
 /**
  * MiniMap
- * იმ ადგილის პატარა რუკა, სადაც პერსონაჟია: ის თვითონ, ქვები, კარი და საგნები.
+ * იმ ადგილის პატარა რუკა, სადაც პერსონაჟები არიან: ისინი, ქვები, კარი და საგნები.
  *
- * პერსონაჟი ყოველ კადრზე მოძრაობს, ამიტომ მის ნიშანს heroRef-ით პირდაპირ
+ * პერსონაჟები ყოველ კადრზე მოძრაობენ, ამიტომ მათ ნიშნებს heroMarks-ით პირდაპირ
  * ვაადგილებთ. React-ის state-ით გვერდი წამში 60-ჯერ თავიდან დაიხატებოდა.
  */
-function MiniMap({ place, heroRef, stones, readIds, foundIds, movedItems }) {
+function MiniMap({ place, heroMarks, stones, readIds, foundIds, movedItems }) {
   const { ground, size, items, heroStart, stoneSpots } = place;
   const visibleItems = items
     .filter(({ id, requires }) => movedItems[id] !== null && (!requires || foundIds.includes(requires)))
@@ -89,7 +104,7 @@ function MiniMap({ place, heroRef, stones, readIds, foundIds, movedItems }) {
       className="village-game__map"
       viewBox={`0 0 ${size.width} ${size.height}`}
       role="img"
-      aria-label="პატარა რუკა: სად ხარ შენ და სად არის ქვები, კარი და საგნები"
+      aria-label="პატარა რუკა: სად არიან გოგო და ბიჭი და სად არის ქვები, კარი და საგნები"
     >
       <image href={ART[ground]} width={size.width} height={size.height} />
 
@@ -113,11 +128,22 @@ function MiniMap({ place, heroRef, stones, readIds, foundIds, movedItems }) {
           </g>
         ))}
 
-      <g ref={heroRef} transform={`translate(${heroStart.x} ${heroStart.y})`}>
-        <g transform={scale}>
-          <HeroDot />
-        </g>
-      </g>
+      {HEROES.map((hero) => {
+        const { x, y } = besides(heroStart, hero);
+        return (
+          <g
+            key={hero.id}
+            ref={(mark) => {
+              heroMarks.current[hero.id] = mark;
+            }}
+            transform={`translate(${x} ${y})`}
+          >
+            <g transform={scale}>
+              <HeroDot color={hero.color} />
+            </g>
+          </g>
+        );
+      })}
     </svg>
   );
 }

@@ -1,23 +1,17 @@
-import { useEffect, useRef } from "react";
+import { FACES } from "./villageArt";
 
-// ჩნდება, როცა პერსონაჟი საგანთან ან კართან დგას. ფოკუსს თავად იღებს, ამიტომ
-// კლავიატურით მოთამაშე მას Enter-ით აჭერს.
-function ActionButton({ label, description, onClick }) {
-  const buttonRef = useRef(null);
-
-  useEffect(() => {
-    buttonRef.current.focus({ preventScroll: true });
-  }, []);
-
+// ჩნდება, როცა პერსონაჟს რაღაცის გაკეთება შეუძლია, და მის მხარეს დგას: გოგოს
+// ღილაკი მარცხნივ, ბიჭის მარჯვნივ. კლავიატურაზეც თითოს თავისი კლავიში აქვს.
+function ActionButton({ hero, label, description, onClick }) {
   return (
     <button
-      ref={buttonRef}
       type="button"
-      className="village-game__primary village-game__action"
-      aria-label={description}
+      className={`village-game__primary village-game__action village-game__action--${hero.side}`}
+      aria-label={`${hero.name}: ${description ?? label}`}
       onClick={onClick}
     >
-      {label} <kbd>Enter</kbd>
+      <img src={FACES[hero.id]} alt="" />
+      {label} <kbd>{hero.action.label}</kbd>
     </button>
   );
 }

@@ -1,7 +1,7 @@
 // მოძრავი ნახატები. თითოეულის SVG კადრების ბადეა: 0 კადრი უძრავად მდგომია
 // (ის ჩანს პატარა რუკაზეც), დანარჩენი მოძრაობისაა.
 
-// პერსონაჟის ბადის მწკრივები: წინიდან, ზურგიდან, გვერდიდან და ორი დიაგონალი —
+// ორივე პერსონაჟის ბადის მწკრივები: წინიდან, ზურგიდან, გვერდიდან და ორი დიაგონალი —
 // წინ და უკან. ბოლო სამი მარჯვნივ იყურება, მარცხნივ სიარულისას კი სარკისებურად ბრუნდება.
 const HERO_COLUMNS = 11;
 export const HERO_VIEWS = ["down", "up", "side", "side-down", "side-up"];
@@ -30,7 +30,7 @@ export const turnTo = (dx, dy, turn) => {
   return `${tilt === 1 ? "-side" : ""}${dy < 0 ? "-up" : "-down"}`;
 };
 
-/** კადრი, რომელშიც პერსონაჟი ცხენზე ზის. */
+/** პერსონაჟის კადრი, როცა ცხენზე ზის. */
 export const riderFrame = (turn) => HERO_VIEWS.indexOf(turn.slice(1) || "side") * HERO_COLUMNS;
 
 // ერთი და იგივე მოძრაობა ხუთივე ხედისთვის. count — რამდენი კადრია თითო ხედში.
@@ -57,7 +57,8 @@ const heroMoves = Object.fromEntries(
 );
 
 export const SHEETS = {
-  hero: { width: 64, height: 88, moves: heroMoves },
+  girl: { width: 64, height: 88, moves: heroMoves },
+  boy: { width: 64, height: 88, moves: heroMoves },
   horse: {
     width: 170,
     height: 128,

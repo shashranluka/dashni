@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { createVillageGame } from "./createVillageGame";
+import { HEROES } from "./heroes";
 import { DOORS, ITEMS, PLACES, START_PLACE } from "./places";
 import ActionButton from "./ActionButton";
-import DirectionPad from "./DirectionPad";
+import Controls from "./Controls";
 import MiniMap, { MiniMapLegend } from "./MiniMap";
+import Stick from "./Stick";
 import WriteDialog from "./WriteDialog";
 import "./VillageGame.scss";
 
@@ -17,13 +19,15 @@ const playSound = (name) => {
 function VillageGame() {
   const stageRef = useRef(null);
   const gameRef = useRef(null);
-  const mapHeroRef = useRef(null);
+  const heroMarksRef = useRef({});
   const [status, setStatus] = useState("loading");
   const [placeId, setPlaceId] = useState(START_PLACE);
   const [stones, setStones] = useState([]);
   const [read, setRead] = useState([]);
-  const [nearId, setNearId] = useState(null);
-  // ცხოველები, რომლებიც თავიანთ ადგილას აღარ არიან; null ნიშნავს, რომ პერსონაჟთან ერთად არიან.
+  // რომელ საგანთან ან კართან დგას თითო პერსონაჟი.
+  const [near, setNear] = useState({});
+  const [riders, setRiders] = useState([]);
+  // ცხოველები, რომლებიც თავიანთ ადგილას აღარ არიან; null ნიშნავს, რომ პერსონაჟებთან ერთად არიან.
   const [movedItems, setMovedItems] = useState({});
   const [isLooking, setIsLooking] = useState(false);
   const [question, setQuestion] = useState(null);
@@ -43,10 +47,11 @@ function VillageGame() {
         gameRef.current = createVillageGame(stageRef.current, {
           onReady: () => setStatus("ready"),
           onError: () => setStatus("error"),
-          onMove: (x, y) => mapHeroRef.current?.setAttribute("transform", `translate(${x} ${y})`),
+          onMove: (heroId, x, y) => heroMarksRef.current[heroId]?.setAttribute("transform", `translate(${x} ${y})`),
           onScatter: setStones,
           onRead: (id) => setRead((prev) => (prev.includes(id) ? prev : [...prev, id])),
-          onNear: setNearId,
+          onNear: (heroId, id) => setNear((prev) => ({ ...prev, [heroId]: id })),
+          onRide: setRiders,
           onItemMove: (id, spot) => setMovedItems((prev) => ({ ...prev, [id]: spot })),
           onLook: setIsLooking,
         });
@@ -64,38 +69,70 @@ function VillageGame() {
     };
   }, []);
 
-  const nearItem = ITEMS.find(({ id }) => id === nearId && !found.includes(id));
-  const readyItem = ITEMS.find(({ id, action }) => id === nearId && action && found.includes(id));
-  const isRiding = movedItems.horse === null;
-  const nearDoor = DOORS.find(({ id }) => id === nearId);
+  const isFinished = found.length === ITEMS.length && !question;
+  const isPlaying = status === "ready" && !question && !isFinished && !isLooking;
   const readWords = read.map((id) => ITEMS.find((item) => item.id === id).word);
 
-  const handleWrite = () => {
+  const handleWrite = (item, heroId) => {
     gameRef.current.pause();
-    setQuestion({ item: nearItem, wrongWord: null, solved: false });
+    setQuestion({ item, heroId, wrongWord: null, solved: false });
   };
 
-  const handleEnter = () => {
-    gameRef.current.enter(nearDoor.to);
-    setPlaceId(nearDoor.to);
+  const handleEnter = (placeTo) => {
+    gameRef.current.enter(placeTo);
+    setPlaceId(placeTo);
   };
+
+  // რა შეუძლია პერსონაჟს ახლა გააკეთოს; null, თუ არაფერი.
+  const actionOf = ({ id: heroId }) => {
+    const door = DOORS.find(({ id }) => id === near[heroId]);
+    if (door) return { label: door.label, onClick: () => handleEnter(door.to) };
+
+    const item = ITEMS.find(({ id }) => id === near[heroId]);
+    if (item && !found.includes(item.id)) {
+      return {
+        label: "წააწერე",
+        description: `წააწერე სიტყვა: ${item.translation}`,
+        onClick: () => handleWrite(item, heroId),
+      };
+    }
+    if (item?.action) return { label: item.action, onClick: () => gameRef.current.act(heroId, item.id) };
+    if (riders.includes(heroId)) {
+      return { label: "ჩამოდი", description: "ჩამოდი ცხენიდან", onClick: () => gameRef.current.dismount(heroId) };
+    }
+    return null;
+  };
+
+  // თითო პერსონაჟს თავისი მოქმედების კლავიში აქვს. ფოკუსი სადაც არ უნდა იყოს,
+  // მუშაობს, გარდა ღილაკისა და ბმულისა: იქ ეს კლავიშები თვითონ მათ აჭერს.
+  useEffect(() => {
+    if (!isPlaying) return undefined;
+
+    const handleKeyDown = (e) => {
+      const hero = HEROES.find(({ action }) => action.code === e.code);
+      if (!hero || e.repeat || e.target.closest("a, button, input, textarea, select")) return;
+      // Space გვერდს აღარ ჩამოაგორებს.
+      e.preventDefault();
+      actionOf(hero)?.onClick();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  });
 
   const handleSubmit = (word) => {
-    const { item } = question;
+    const { item, heroId } = question;
 
     if (word === item.word) {
       playSound("success");
       setQuestion({ ...question, solved: true });
       setFound((prev) => [...prev, item.id]);
-      gameRef.current.markFound(item.id);
+      gameRef.current.markFound(item.id, heroId);
     } else {
       playSound("error");
       setQuestion({ ...question, wrongWord: word });
       setMissed((prev) => (prev.includes(item.id) ? prev : [...prev, item.id]));
     }
   };
-
-  const isFinished = found.length === ITEMS.length && !question;
 
   const handleClose = () => {
     setQuestion(null);
@@ -121,7 +158,7 @@ function VillageGame() {
         </p>
       </div>
       <p className="village-game__hint">
-        წაიკითხე თუშური სიტყვები ქვებზე და დაიმახსოვრე. მერე იპოვე, რასაც ისინი ნიშნავს, გარეთ ან სახლში, და წააწერე.
+        გოგო და ბიჭი ერთად მართე. ქვებზე წაიკითხე თუშური სიტყვები, დაიმახსოვრე და წააწერე იმას, რასაც ნიშნავს.
       </p>
 
       <div className="village-game__stage">
@@ -134,33 +171,16 @@ function VillageGame() {
           </p>
         )}
 
-        {status === "ready" && !question && !isFinished && !isLooking && (
-          <DirectionPad onChange={(direction, pressed) => gameRef.current?.setDirection(direction, pressed)} />
-        )}
-
-        {nearItem && !question && (
-          <ActionButton
-            key={nearId}
-            label="წააწერე"
-            description={`წააწერე სიტყვა: ${nearItem.translation}`}
-            onClick={handleWrite}
-          />
-        )}
-        {readyItem && !question && !isFinished && (
-          <ActionButton key={nearId} label={readyItem.action} onClick={() => gameRef.current.act(nearId)} />
-        )}
-        {nearDoor && <ActionButton key={nearId} label={nearDoor.label} onClick={handleEnter} />}
-
-        {isRiding && !question && !isFinished && !isLooking && (
-          <button
-            type="button"
-            className="village-game__dismount"
-            aria-label="ჩამოდი ცხენიდან"
-            onClick={() => gameRef.current.dismount()}
-          >
-            ჩამოდი
-          </button>
-        )}
+        {isPlaying &&
+          HEROES.map((hero) => {
+            const action = actionOf(hero);
+            return (
+              <Fragment key={hero.id}>
+                <Stick hero={hero} onChange={(heroId, direction) => gameRef.current?.setStick(heroId, direction)} />
+                {action && <ActionButton hero={hero} {...action} />}
+              </Fragment>
+            );
+          })}
 
         {question && (
           <WriteDialog
@@ -199,13 +219,14 @@ function VillageGame() {
         <MiniMap
           key={placeId}
           place={PLACES[placeId]}
-          heroRef={mapHeroRef}
+          heroMarks={heroMarksRef}
           stones={stones}
           readIds={read}
           foundIds={found}
           movedItems={movedItems}
         />
         <MiniMapLegend place={PLACES[placeId]} />
+        <Controls />
       </div>
     </div>
   );

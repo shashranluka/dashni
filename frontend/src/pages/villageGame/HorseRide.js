@@ -1,102 +1,180 @@
 import { ART_SCALE, BASELINE } from "./sceneArt";
 import { framesOf, riderFrame, SHEETS, turnTo } from "./sheets";
 
-// სად ზის პერსონაჟი ცხენის ფეხების წერტილიდან და ჭენებისას რამდენად იხრება.
-const SIDE_SEAT = { x: -8, y: -56, lean: 4 };
-const FRONT_SEAT = { x: 0, y: -60, lean: 0 };
-// ზურგიდან მხედარი ცხენის თავს ფარავს, ამიტომ ცხენის წინ იხატება.
-const BACK_SEAT = { x: 0, y: -52, lean: 0, isOnTop: true };
-const SEATS = { "-down": FRONT_SEAT, "-up": BACK_SEAT };
-// წინ დახატულ მხედარს კაბის ქვემოთ ფეხები აღარ უჩანს: ისინი ცხენის გვერდებზეა.
-const DRESS_HEIGHT = 72;
+// სად ზის მხედარი ცხენის ფეხების წერტილიდან და ჭენებისას რამდენად იხრება.
+// second: რამდენით არის მეორე მხედარი პირველისგან დაშორებული. isNearer: მეორე
+// ჩვენთან უფრო ახლოსაა და პირველის წინ იხატება.
+const SEATS = {
+  "": { x: -8, y: -56, lean: 4, second: { x: -24, y: 0 } },
+  "-side-down": { x: -8, y: -56, lean: 4, second: { x: -21, y: -5 } },
+  "-side-up": { x: -8, y: -56, lean: 4, second: { x: -21, y: 5, isNearer: true } },
+  "-down": { x: 0, y: -60, lean: 0, second: { x: 17, y: -8 } },
+  // ზურგიდან მხედარი ცხენის თავს ფარავს, ამიტომ ცხენის წინ იხატება.
+  "-up": { x: 0, y: -52, lean: 0, isOnTop: true, second: { x: 17, y: 8, isNearer: true } },
+};
 // ჭენებისას მხედარი ცხენის ზურგთან ერთად ადის და ჩამოდის.
 const BOUNCE = 3;
 const RUN_FRAMES = SHEETS.horse.moves.run.length;
 
 /**
  * HorseRide
- * ცხენზე ჯდომა. ნამდვილი პერსონაჟი უჩინარდება, მის ადგილას კი მხედრის
- * ნახატი ჩანს. სიარული და შეჯახებები უცვლელად პერსონაჟისაა.
+ * ცხენზე ჯდომა. ორივე პერსონაჟი ეტევა: ვინც პირველი შეჯდა, ის მართავს.
+ * ნამდვილი პერსონაჟები უჩინარდებიან, მათ ადგილას კი მხედრების ნახატები ჩანს.
+ * სიარული და შეჯახებები უცვლელად პირველი პერსონაჟისაა.
  */
 class HorseRide {
   constructor(scene, item) {
     this.scene = scene;
     this.item = item;
-    this.isRiding = false;
+    this.riders = [];
     this.turn = "";
 
-    this.rider = scene.add.image(0, 0, framesOf("hero"), riderFrame(this.turn));
     this.horse = scene.add.sprite(0, 0, framesOf("horse"), 0);
-    [this.rider, this.horse].forEach((picture) => picture.setOrigin(0.5, BASELINE).setScale(1 / ART_SCALE));
-    this.view = scene.add.container(0, 0, [this.rider, this.horse]).setVisible(false);
+    this.pictures = Object.fromEntries(
+      scene.heroes.map(({ id }) => [id, scene.add.image(0, 0, framesOf(id), 0).setVisible(false)]),
+    );
+    const layers = [...Object.values(this.pictures), this.horse];
+    layers.forEach((picture) => picture.setOrigin(0.5, BASELINE).setScale(1 / ART_SCALE));
+    this.view = scene.add.container(0, 0, layers).setVisible(false);
   }
 
-  // მხედარს ცხენის ხედის მიხედვით სვამს.
-  seatRider() {
-    const { rider, view, turn } = this;
-    const seat = SEATS[turn] ?? SIDE_SEAT;
-    rider.setFrame(riderFrame(turn)).setPosition(seat.x, seat.y).setAngle(0);
-    if (seat.isOnTop) {
-      view.bringToTop(rider);
-      rider.setCrop(0, 0, rider.width, DRESS_HEIGHT * ART_SCALE);
+  carries(hero) {
+    return this.riders.includes(hero);
+  }
+
+  isDrivenBy(hero) {
+    return this.riders[0] === hero;
+  }
+
+  mount(hero) {
+    const { scene, item, riders } = this;
+    if (riders.length === 0) {
+      item.obstacle.body.enable = false;
+      this.view.setScale(item.picture.flipX ? -1 : 1, 1);
+      this.showHorse(true);
+      hero.place(item);
     } else {
-      view.sendToBack(rider);
-      rider.setCrop();
+      // მეორე მხედარი თვითონ აღარ დადის: ცხენს მიჰყავს.
+      hero.sprite.body.enable = false;
     }
-    return seat;
-  }
-
-  mount() {
-    const { scene, item } = this;
-    item.obstacle.body.enable = false;
-    scene.placeHero(item);
-    this.view.setScale(item.picture.flipX ? -1 : 1, 1);
-    this.show(true);
+    riders.push(hero);
+    hero.sprite.setVisible(false);
+    this.pictures[hero.id].setVisible(true);
     this.update();
     scene.callbacks.onItemMove(item.id, null);
+    this.reportRiders();
   }
 
-  /** @param {{ x: number, y: number }} spot - სად დარჩეს ცხენი */
-  dismount(spot) {
+  dismount(hero) {
+    const [{ x, y }] = this.riders;
+    this.riders = this.riders.filter((rider) => rider !== hero);
+    this.standUp(hero, { x, y });
+
+    const [driver] = this.riders;
+    if (driver) this.takeReins(driver, { x, y });
+    else this.park({ x, y });
+    this.reportRiders();
+  }
+
+  /** ყველა ჩამოდის და ცხენი spot-ზე რჩება. */
+  leaveAt(spot) {
+    this.everyoneStandsUp();
+    this.park(spot);
+  }
+
+  everyoneStandsUp() {
+    const [driver] = this.riders;
+    const spot = { x: driver.x, y: driver.y };
+    this.riders.forEach((rider) => this.standUp(rider, spot));
+    this.riders = [];
+    this.reportRiders();
+  }
+
+  standUp(hero, spot) {
+    this.takeReins(hero, spot);
+    hero.sprite.setVisible(true);
+    this.pictures[hero.id].setVisible(false);
+  }
+
+  // პერსონაჟი ისევ თვითონ მოძრაობს: ან ფეხით, ან როგორც ცხენის მმართველი.
+  takeReins(hero, spot) {
+    hero.sprite.body.enable = true;
+    hero.moveTo(spot);
+  }
+
+  park({ x, y }) {
     const { scene, item } = this;
-    this.show(false);
+    this.showHorse(false);
     // ცხენი ცოტა უკან დგას, რომ ჩამომხტარი პერსონაჟი მის წინ გამოჩნდეს.
-    scene.moveItem(item, { x: spot.x, y: spot.y - 2 });
+    scene.moveItem(item, { x, y: y - 2 });
     item.picture.setFlipX(this.view.scaleX < 0);
     scene.playIdle(item.picture, `horse-idle${this.turn}`);
     scene.callbacks.onItemMove(item.id, { x: item.x, y: item.y });
   }
 
-  show(isRiding) {
-    this.isRiding = isRiding;
-    this.view.setVisible(isRiding);
-    this.scene.hero.setVisible(!isRiding);
-    this.item.picture.setVisible(!isRiding);
-    this.item.label.setVisible(!isRiding);
+  showHorse(isRidden) {
+    this.view.setVisible(isRidden);
+    this.item.picture.setVisible(!isRidden);
+    this.item.label.setVisible(!isRidden);
+  }
+
+  reportRiders() {
+    this.scene.callbacks.onRide(this.riders.map(({ id }) => id));
   }
 
   update() {
-    if (!this.isRiding) return;
+    const { item, horse, view } = this;
+    const [driver, passenger] = this.riders;
+    if (!driver) return;
 
-    const { x, y, body } = this.scene.hero;
-    this.view.setPosition(x, y).setDepth(y);
-    const { x: dx, y: dy } = body.velocity;
-    const isRunning = dx !== 0 || dy !== 0;
-    if (dx !== 0) this.view.setScale(Math.sign(dx), 1);
-    if (isRunning) this.turn = turnTo(dx, dy, this.turn);
-    const seat = this.seatRider();
+    const { x, y, velocity } = driver;
+    // მეორე პერსონაჟი აქ უნდა მოვიდეს, თუ შეჯდომა უნდა.
+    item.x = x;
+    item.y = y;
+    passenger?.sprite.setPosition(x, y);
+    // ჩამომხტარი პერსონაჟი იმავე წერტილში დგას და ცხენის წინ უნდა გამოჩნდეს.
+    view.setPosition(x, y).setDepth(y - 1);
+
+    const isRunning = velocity.x !== 0 || velocity.y !== 0;
+    if (velocity.x !== 0) view.setScale(Math.sign(velocity.x), 1);
+    if (isRunning) this.turn = turnTo(velocity.x, velocity.y, this.turn);
 
     if (!isRunning) {
-      this.scene.playIdle(this.horse, `horse-idle${this.turn}`);
+      this.scene.playIdle(horse, `horse-idle${this.turn}`);
+      this.seatRiders({ bounce: 0, sway: 0 });
       return;
     }
-    this.scene.playStep(this.horse, `horse-run${this.turn}`);
-    const phase = ((this.horse.anims.currentFrame.index - 1) / RUN_FRAMES) * Math.PI * 2;
-    this.rider.setY(seat.y + Math.sin(phase) * BOUNCE).setAngle(seat.lean + Math.cos(phase) * 3);
+    this.scene.playStep(horse, `horse-run${this.turn}`);
+    const phase = ((horse.anims.currentFrame.index - 1) / RUN_FRAMES) * Math.PI * 2;
+    this.seatRiders({ bounce: Math.sin(phase) * BOUNCE, sway: SEATS[this.turn].lean + Math.cos(phase) * 3 });
+  }
+
+  // მხედრებს ცხენის ხედის მიხედვით სვამს. ორნი თუ არიან, ადგილს იყოფენ.
+  seatRiders({ bounce, sway }) {
+    const { horse, riders, turn, view } = this;
+    const { x, y, isOnTop, second } = SEATS[turn];
+    const isPair = riders.length > 1;
+
+    const pictures = riders.map(({ id, description }, index) => {
+      const shift = isPair ? index - 0.5 : 0;
+      const picture = this.pictures[id];
+      picture
+        .setFrame(riderFrame(turn))
+        .setPosition(x + second.x * shift, y + second.y * shift + bounce)
+        .setAngle(sway);
+      // ცხენის წინ დახატულ მხედარს ფეხები აღარ უჩანს: ისინი ცხენის გვერდებზეა.
+      if (isOnTop) picture.setCrop(0, 0, picture.width, description.coatHeight * ART_SCALE);
+      else picture.setCrop();
+      return picture;
+    });
+
+    const fromFar = second.isNearer ? pictures : pictures.reverse();
+    (isOnTop ? [horse, ...fromFar] : [...fromFar, horse]).forEach((picture) => view.bringToTop(picture));
   }
 
   reset() {
-    this.show(false);
+    if (this.riders.length) this.everyoneStandsUp();
+    this.showHorse(false);
     this.turn = "";
     this.view.setScale(1);
     this.item.picture.setFlipX(false);
