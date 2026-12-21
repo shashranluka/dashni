@@ -9,6 +9,18 @@ const MAX_PIXEL_RATIO = 2;
 // ზუსტად 60 არ ვარგა: ეკრანის სიხშირე ოდნავ მერყეობს და 60 Hz-ზე კადრები იკარგებოდა.
 const FPS_LIMIT = 62;
 
+// ელემენტის ზომის ცვლილებას ResizeObserver ზუსტად გვატყობინებს. iOS 12-ის Safari-ს ის არ
+// აქვს და იქ ფანჯრის ზომას ვუსმენთ: თამაშის ზომა ისედაც ფანჯრის ზომიდან გამოდის.
+const watchSize = (element, onChange) => {
+  if (window.ResizeObserver) {
+    const observer = new ResizeObserver(onChange);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }
+  window.addEventListener("resize", onChange);
+  return () => window.removeEventListener("resize", onChange);
+};
+
 /**
  * createVillageGame
  * უშვებს Phaser-ს parent ელემენტში. React-ის მხარემ Phaser-ის შიდა
@@ -61,12 +73,11 @@ export const createVillageGame = (parent, callbacks) => {
     scene: scenes,
   });
 
-  const resizeObserver = new ResizeObserver(() => {
+  const stopWatchingSize = watchSize(parent, () => {
     const { width, height } = measure();
     if (!game.isBooted || !width || !height) return;
     if (width !== game.scale.width || height !== game.scale.height) game.scale.resize(width, height);
   });
-  resizeObserver.observe(parent);
 
   return {
     setStick: (heroId, direction) => active.setStick(heroId, direction),
@@ -87,7 +98,7 @@ export const createVillageGame = (parent, callbacks) => {
       if (active.place.id !== START_PLACE) show(START_PLACE);
     },
     destroy: () => {
-      resizeObserver.disconnect();
+      stopWatchingSize();
       game.destroy(true);
     },
   };

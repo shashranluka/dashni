@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FACES } from "./villageArt";
 
 // რამდენ პიქსელზე უნდა გასცდეს თითი ცენტრს, რომ პერსონაჟი დაიძრას.
@@ -22,6 +22,7 @@ function Stick({ hero, onChange }) {
   const { id, name, side } = hero;
   const [shift, setShift] = useState({ x: 0, y: 0 });
   const sentRef = useRef("0,0");
+  const stickRef = useRef(null);
 
   const send = (direction) => {
     const key = `${direction.x},${direction.y}`;
@@ -30,10 +31,10 @@ function Stick({ hero, onChange }) {
     onChange(id, direction);
   };
 
-  const follow = (e) => {
-    const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
-    const dx = e.clientX - left - width / 2;
-    const dy = e.clientY - top - height / 2;
+  const follow = ({ clientX, clientY }) => {
+    const { left, top, width, height } = stickRef.current.getBoundingClientRect();
+    const dx = clientX - left - width / 2;
+    const dy = clientY - top - height / 2;
     const scale = Math.min(MAX_SHIFT / (Math.hypot(dx, dy) || 1), 1);
     setShift({ x: dx * scale, y: dy * scale });
     send(directionOf(dx, dy));
@@ -50,8 +51,32 @@ function Stick({ hero, onChange }) {
     send({ x: 0, y: 0 });
   };
 
+  // ქვემოთ ერთხელ მიბმული მსმენელი ყოველთვის ბოლო follow-სა და release-ს იძახებს.
+  const handlersRef = useRef({ follow, release });
+  useEffect(() => {
+    handlersRef.current = { follow, release };
+  });
+
+  // iOS 12-ის Safari-ს pointer-ის მოვლენები არ აქვს, ამიტომ იქ შეხებას ვუსმენთ. მსმენელი
+  // პირდაპირ ებმის, რადგან React-ის touchmove-ში გვერდის გადაადგილებას ვერ შევაჩერებთ.
+  useEffect(() => {
+    if (window.PointerEvent) return undefined;
+    const stick = stickRef.current;
+    const onTouch = (e) => {
+      e.preventDefault();
+      // targetTouches-ში მხოლოდ ის თითია, რომელიც ამ ჯოისტიკზე დაიდო.
+      const [finger] = e.targetTouches;
+      if (finger) handlersRef.current.follow(finger);
+      else handlersRef.current.release();
+    };
+    const types = ["touchstart", "touchmove", "touchend", "touchcancel"];
+    types.forEach((type) => stick.addEventListener(type, onTouch, { passive: false }));
+    return () => types.forEach((type) => stick.removeEventListener(type, onTouch));
+  }, []);
+
   return (
     <div
+      ref={stickRef}
       className={`village-game__stick village-game__stick--${side}`}
       role="group"
       aria-label={`${name}: მართვა`}
