@@ -8,6 +8,8 @@ import appletree from "../../assets/village-game/appletree.svg?raw";
 import bear from "../../assets/village-game/bear.svg?raw";
 import bird from "../../assets/village-game/bird.svg?raw";
 import book from "../../assets/village-game/book.svg?raw";
+import bridge from "../../assets/village-game/bridge.svg?raw";
+import brokenbridge from "../../assets/village-game/brokenbridge.svg?raw";
 import cauldron from "../../assets/village-game/cauldron.svg?raw";
 import cheese from "../../assets/village-game/cheese.svg?raw";
 import dog from "../../assets/village-game/dog.svg?raw";
@@ -15,6 +17,7 @@ import egg from "../../assets/village-game/egg.svg?raw";
 import fire from "../../assets/village-game/fire.svg?raw";
 import fireplace from "../../assets/village-game/fireplace.svg?raw";
 import glass from "../../assets/village-game/glass.svg?raw";
+import goat from "../../assets/village-game/goat.svg?raw";
 import ground from "../../assets/village-game/ground.svg?raw";
 import hat from "../../assets/village-game/hat.svg?raw";
 import hero from "../../assets/village-game/hero.svg?raw";
@@ -24,6 +27,8 @@ import hut from "../../assets/village-game/hut.svg?raw";
 import khinkali from "../../assets/village-game/khinkali.svg?raw";
 import knife from "../../assets/village-game/knife.svg?raw";
 import ladder from "../../assets/village-game/ladder.svg?raw";
+import rabbit from "../../assets/village-game/rabbit.svg?raw";
+import sheep from "../../assets/village-game/sheep.svg?raw";
 import shoe from "../../assets/village-game/shoe.svg?raw";
 import sieve from "../../assets/village-game/sieve.svg?raw";
 import sock from "../../assets/village-game/sock.svg?raw";
@@ -34,31 +39,46 @@ import table from "../../assets/village-game/table.svg?raw";
 import tower from "../../assets/village-game/tower.svg?raw";
 import tree from "../../assets/village-game/tree.svg?raw";
 import trousers from "../../assets/village-game/trousers.svg?raw";
+import water from "../../assets/village-game/water.svg?raw";
+import well from "../../assets/village-game/well.svg?raw";
+import { SHEETS } from "./sheets";
 
 const toDataUrl = (svg) => `data:image/svg+xml;base64,${btoa(svg)}`;
+
+// კადრების ბადიდან მხოლოდ პირველს აჩვენებს: პატარა რუკისა და წაწერის ფანჯრისთვის.
+const firstFrame = (name, svg) => {
+  const { width, height } = SHEETS[name];
+  return toDataUrl(
+    svg.replace(/width="\d+" height="\d+" viewBox="[^"]+"/, `width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"`),
+  );
+};
 
 export const ART = {
   apple: toDataUrl(apple),
   appletree: toDataUrl(appletree),
-  bear: toDataUrl(bear),
-  bird: toDataUrl(bird),
+  bear: firstFrame("bear", bear),
+  bird: firstFrame("bird", bird),
   book: toDataUrl(book),
+  bridge: toDataUrl(bridge),
+  brokenbridge: toDataUrl(brokenbridge),
   cauldron: toDataUrl(cauldron),
   cheese: toDataUrl(cheese),
-  dog: toDataUrl(dog),
+  dog: firstFrame("dog", dog),
   egg: toDataUrl(egg),
   fire: toDataUrl(fire),
   fireplace: toDataUrl(fireplace),
   glass: toDataUrl(glass),
+  goat: firstFrame("goat", goat),
   ground: toDataUrl(ground),
   hat: toDataUrl(hat),
-  hero: toDataUrl(hero),
-  horse: toDataUrl(horse),
+  horse: firstFrame("horse", horse),
   house: toDataUrl(house),
   hut: toDataUrl(hut),
   khinkali: toDataUrl(khinkali),
   knife: toDataUrl(knife),
   ladder: toDataUrl(ladder),
+  rabbit: firstFrame("rabbit", rabbit),
+  sheep: firstFrame("sheep", sheep),
   shoe: toDataUrl(shoe),
   sieve: toDataUrl(sieve),
   sock: toDataUrl(sock),
@@ -69,8 +89,18 @@ export const ART = {
   tower: toDataUrl(tower),
   tree: toDataUrl(tree),
   trousers: toDataUrl(trousers),
+  water: toDataUrl(water),
+  well: toDataUrl(well),
 };
 
-// hero.svg კადრების ბადეა: 3 სვეტი (დგას, ნაბიჯი 1, ნაბიჯი 2) და
-// 3 მწკრივი (წინიდან, ზურგიდან, გვერდიდან მარჯვნივ).
-export const HERO_FRAME = { width: 64, height: 88 };
+// კადრების მთლიანი ბადეები თამაშისთვის.
+export const SHEET_ART = {
+  bear: toDataUrl(bear),
+  bird: toDataUrl(bird),
+  dog: toDataUrl(dog),
+  goat: toDataUrl(goat),
+  hero: toDataUrl(hero),
+  horse: toDataUrl(horse),
+  rabbit: toDataUrl(rabbit),
+  sheep: toDataUrl(sheep),
+};

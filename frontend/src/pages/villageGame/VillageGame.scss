@@ -353,17 +353,21 @@
     display: flex;
     gap: 14px;
     margin-top: 12px;
+
+    @media (max-width: 480px) {
+      gap: 8px;
+    }
   }
 
   &__map {
+    // სიგანე რუკის პროპორციიდან გამოდის: სოფელი სახლზე განიერია.
     flex: none;
-    width: 220px;
-    aspect-ratio: 1600 / 1100;
+    height: 150px;
     border-radius: 10px;
     background: #95c673;
 
     @media (max-width: 480px) {
-      width: 180px;
+      height: 96px;
     }
   }
 
@@ -391,6 +395,11 @@
       flex: none;
       width: 18px;
       height: 18px;
+
+      @media (max-width: 480px) {
+        width: 14px;
+        height: 14px;
+      }
     }
   }
 

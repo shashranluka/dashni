@@ -1,8 +1,8 @@
 import { ART } from "./villageArt";
 
-// ნიშნების ზომები 1600 ერთეულის სიგანის რუკაზეა გათვლილი, ამიტომ დიდი ჩანს:
+// ნიშნების ზომები 1100 ერთეულის სიმაღლის რუკაზეა გათვლილი, ამიტომ დიდი ჩანს:
 // ეკრანზე ყველაფერი დაახლოებით რვაჯერ მცირდება.
-const MARKS_WIDTH = 1600;
+const MARKS_HEIGHT = 1100;
 const ITEM_SIZE = 150;
 const ITEM_LIFT = 40;
 
@@ -12,7 +12,7 @@ function HeroDot() {
 
 function StoneDot({ read }) {
   return (
-    <ellipse rx="52" ry="38" fill="#d9d5cb" stroke="#4b4a48" strokeWidth="14" opacity={read ? 0.35 : 1} />
+    <ellipse rx="38" ry="28" fill="#d9d5cb" stroke="#4b4a48" strokeWidth="12" opacity={read ? 0.35 : 1} />
   );
 }
 
@@ -52,10 +52,10 @@ export function MiniMapLegend({ place }) {
       )}
       {place.stoneSpots && (
         <>
-          <LegendRow label="ქვა" size={62}>
+          <LegendRow label="ქვა" size={48}>
             <StoneDot />
           </LegendRow>
-          <LegendRow label="წაკითხული ქვა" size={62}>
+          <LegendRow label="წაკითხული ქვა" size={48}>
             <StoneDot read />
           </LegendRow>
         </>
@@ -82,7 +82,7 @@ function MiniMap({ place, heroRef, stones, readIds, foundIds, movedItems }) {
   const visibleItems = items
     .filter(({ id, requires }) => movedItems[id] !== null && (!requires || foundIds.includes(requires)))
     .map((item) => ({ ...item, ...movedItems[item.id] }));
-  const scale = `scale(${size.width / MARKS_WIDTH})`;
+  const scale = `scale(${size.height / MARKS_HEIGHT})`;
 
   return (
     <svg

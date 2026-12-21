@@ -5,4 +5,5 @@ export const ART_SCALE = 2;
 // ნახატის სიმაღლის რა ნაწილზეა წერტილი, რომელიც მიწას ეხება.
 export const BASELINE = 0.93;
 
-export const HERO_FRAMES = "hero-frames";
+// ვისაც ზედმეტი მოძრაობა აწუხებს და ეს მოწყობილობის პარამეტრებში მითითებული აქვს.
+export const IS_CALM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
