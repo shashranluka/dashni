@@ -1,5 +1,6 @@
 import Phaser from "phaser";
-import VillageScene from "./VillageScene";
+import PlaceScene from "./PlaceScene";
+import { PLACES, START_PLACE } from "./places";
 
 // 2-ზე მეტი სიმკვრივე თვალისთვის თითქმის შეუმჩნეველია, ბატარეას კი ხარჯავს.
 const MAX_PIXEL_RATIO = 2;
@@ -14,7 +15,15 @@ const FPS_LIMIT = 62;
  * ობიექტები არ იცის და მხოლოდ დაბრუნებული ფუნქციებით სარგებლობს.
  *
  * @param {HTMLElement} parent - ელემენტი, რომელსაც CSS-ით აქვს ზომა მიცემული
- * @param {{ onReady: () => void, onMeet: (id: string) => void, onError: () => void }} callbacks
+ * @param {object} callbacks
+ * @param {() => void} callbacks.onReady
+ * @param {(x: number, y: number) => void} callbacks.onMove - ყოველ კადრზე, პერსონაჟის ადგილი
+ * @param {(stones: { id: string, x: number, y: number }[]) => void} callbacks.onScatter - სად დაიდო რომელი საგნის ქვა
+ * @param {(id: string) => void} callbacks.onRead - პერსონაჟი მივიდა ქვასთან და სიტყვა წაიკითხა
+ * @param {(id: string | null) => void} callbacks.onNear - რომელ საგანთან ან კართან დგას პერსონაჟი; null, თუ არცერთთან
+ * @param {(id: string, spot: { x: number, y: number } | null) => void} callbacks.onItemMove - ცხოველი
+ *   სხვა ადგილას გადავიდა; null, თუ ახლა პერსონაჟთან ერთადაა
+ * @param {() => void} callbacks.onError
  */
 export const createVillageGame = (parent, callbacks) => {
   const pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
@@ -23,14 +32,15 @@ export const createVillageGame = (parent, callbacks) => {
     height: Math.round(parent.clientHeight * pixelRatio),
   });
 
-  const scene = new VillageScene({
-    ...callbacks,
-    onReady: () => {
-      // canvas ეკრანის ნამდვილ პიქსელებშია, რუკა კი CSS პიქსელებში.
-      scene.cameras.main.setZoom(pixelRatio);
-      callbacks.onReady();
-    },
-  });
+  const scenes = Object.values(PLACES).map((place) => new PlaceScene(place, pixelRatio, callbacks));
+  const sceneOf = (placeId) => scenes.find(({ place }) => place.id === placeId);
+
+  // სანამ ერთ ადგილას ვართ, მეორე „სძინავს“ და იქ ყველაფერი ისე რჩება, როგორც დავტოვეთ.
+  let active = sceneOf(START_PLACE);
+  const show = (placeId) => {
+    active.scene.switch(placeId);
+    active = sceneOf(placeId);
+  };
 
   const game = new Phaser.Game({
     type: Phaser.AUTO,
@@ -44,7 +54,8 @@ export const createVillageGame = (parent, callbacks) => {
     input: { mouse: false, touch: false },
     // ხმებს React უკრავს.
     audio: { noAudio: true },
-    scene,
+    // თავიდან მხოლოდ პირველი ეშვება.
+    scene: scenes,
   });
 
   const resizeObserver = new ResizeObserver(() => {
@@ -55,10 +66,23 @@ export const createVillageGame = (parent, callbacks) => {
   resizeObserver.observe(parent);
 
   return {
-    setDirection: (direction, pressed) => scene.setDirection(direction, pressed),
-    markFound: (id) => scene.markFound(id),
-    resume: () => scene.scene.resume(),
-    startOver: () => scene.startOver(),
+    setDirection: (direction, pressed) => active.setDirection(direction, pressed),
+    markFound: (id) => active.markFound(id),
+    pause: () => active.pause(),
+    resume: () => active.scene.resume(),
+    act: (id) => active.act(id),
+    dismount: () => active.dismount(),
+    enter: (placeId) => {
+      active.leave();
+      show(placeId);
+    },
+    // თამაში მხოლოდ მაშინ მთავრდება, როცა ყველა ადგილი ნანახია, ამიტომ reset ყველას შეუძლია.
+    startOver: () => {
+      scenes.forEach((scene) => scene.reset());
+      // დაპაუზებულ ადგილს Phaser ვერ „აძინებს“, ამიტომ ჯერ ვაგრძელებთ და მერე ვტოვებთ.
+      active.scene.resume();
+      if (active.place.id !== START_PLACE) show(START_PLACE);
+    },
     destroy: () => {
       resizeObserver.disconnect();
       game.destroy(true);
