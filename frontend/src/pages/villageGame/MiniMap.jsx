@@ -12,7 +12,7 @@ function HeroDot() {
 
 function StoneDot({ read }) {
   return (
-    <ellipse rx="52" ry="38" fill="#d9d5cb" stroke="#4b4a48" strokeWidth="14" opacity={read ? 0.35 : 1} />
+    <ellipse rx="38" ry="28" fill="#d9d5cb" stroke="#4b4a48" strokeWidth="12" opacity={read ? 0.35 : 1} />
   );
 }
 
@@ -52,10 +52,10 @@ export function MiniMapLegend({ place }) {
       )}
       {place.stoneSpots && (
         <>
-          <LegendRow label="ქვა" size={62}>
+          <LegendRow label="ქვა" size={48}>
             <StoneDot />
           </LegendRow>
-          <LegendRow label="წაკითხული ქვა" size={62}>
+          <LegendRow label="წაკითხული ქვა" size={48}>
             <StoneDot read />
           </LegendRow>
         </>

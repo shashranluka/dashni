@@ -1,9 +1,10 @@
 import Phaser from "phaser";
 import DogGuide from "./DogGuide";
 import HorseRide from "./HorseRide";
-import { ART, HERO_FRAME } from "./villageArt";
+import { ART, SHEET_ART } from "./villageArt";
 import { ITEMS, PLACES, pickStoneSpots } from "./places";
-import { ART_SCALE, BASELINE, HERO_FRAMES } from "./sceneArt";
+import { ART_SCALE, BASELINE, IS_CALM } from "./sceneArt";
+import { createMoves, framesOf, HERO_VIEWS, SHEETS } from "./sheets";
 
 const GROUND_SCALE = 1.5;
 const GROUNDS = Object.values(PLACES).map(({ ground }) => ground);
@@ -18,7 +19,7 @@ const HERO_BODY = { width: 26, height: 14 };
 // კარს, რომ გაიაროს, და ქვას, რომ წარწერა დაინახოს.
 const MEET_DISTANCE = 24;
 
-const STONE_BODY = { width: 84, height: 26 };
+const STONE_BODY = { width: 50, height: 16 };
 
 // ქვის წარწერა გადიდებულ დაფაზე ჩნდება, ქვისა და პერსონაჟის თავს ზემოთ:
 // თვითონ ქვაზე რომ ეწეროს, წინ მდგომი პერსონაჟი დაფარავდა.
@@ -30,8 +31,6 @@ const LABEL_DEPTH = 10000;
 // კოშკიდან გადახედვა: რამდენ ხანს გრძელდება ასვლა (და ჩამოსვლა) და ზემოთ ყოფნა.
 const CLIMB_TIME = 800;
 const LOOK_TIME = 5000;
-
-const IS_CALM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const FONT = '"ICL Symbol", sans-serif';
 
@@ -52,13 +51,14 @@ class PlaceScene extends Phaser.Scene {
     this.load.once(Phaser.Loader.Events.FILE_LOAD_ERROR, () => this.callbacks.onError());
 
     // ნახატები ყველა ადგილისთვის საერთოა და ერთხელ იტვირთება.
-    Object.entries(ART).forEach(([name, url]) => {
+    Object.entries({ ...ART, ...SHEET_ART }).forEach(([name, url]) => {
       if (this.textures.exists(name)) return;
       this.load.svg(name, url, { scale: GROUNDS.includes(name) ? GROUND_SCALE : ART_SCALE });
     });
   }
 
   create() {
+    createMoves(this, ART_SCALE);
     this.touch = { ...NO_DIRECTION };
     this.nearId = null;
     this.readId = null;
@@ -92,8 +92,8 @@ class PlaceScene extends Phaser.Scene {
     this.followHero();
 
     // POST_UPDATE-ზე პერსონაჟი უკვე ახალ ადგილზეა.
-    this.events.on(Phaser.Scenes.Events.POST_UPDATE, (time) => {
-      this.horse?.update(time);
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, () => {
+      this.horse?.update();
       this.callbacks.onMove(this.hero.x, this.hero.y);
     });
 
@@ -113,8 +113,8 @@ class PlaceScene extends Phaser.Scene {
   }
 
   addPicture(image, { x, y, isFlat }) {
-    return this.add
-      .image(x, y, image)
+    const picture = SHEETS[image] ? this.add.sprite(x, y, framesOf(image), 0) : this.add.image(x, y, image);
+    return picture
       .setOrigin(0.5, BASELINE)
       .setScale(1 / ART_SCALE)
       .setDepth(isFlat ? 0 : y);
@@ -141,6 +141,7 @@ class PlaceScene extends Phaser.Scene {
   addItem(item) {
     const picture = this.addPicture(item.brokenImage ?? item.id, item);
     const obstacle = this.addObstacle(item);
+    if (SHEETS[item.id]) this.playIdle(picture, `${item.id}-idle`);
     const top = item.y - picture.displayHeight * BASELINE;
 
     const marker = this.add
@@ -218,30 +219,10 @@ class PlaceScene extends Phaser.Scene {
       .setVisible(false);
   }
 
-  // კადრები და მოძრაობები ყველა ადგილისთვის საერთოა, ამიტომ ერთხელ იქმნება.
-  prepareHeroFrames() {
-    if (this.textures.exists(HERO_FRAMES)) return;
-
-    const frame = { frameWidth: HERO_FRAME.width * ART_SCALE, frameHeight: HERO_FRAME.height * ART_SCALE };
-    this.textures.addSpriteSheet(HERO_FRAMES, this.textures.get("hero").getSourceImage(), frame);
-
-    ["down", "up", "side"].forEach((view, row) => {
-      const first = row * 3;
-      this.anims.create({
-        key: `walk-${view}`,
-        frames: this.anims.generateFrameNumbers(HERO_FRAMES, { frames: [first + 1, first, first + 2, first] }),
-        frameRate: 8,
-        repeat: -1,
-      });
-    });
-  }
-
   addHero() {
-    this.prepareHeroFrames();
-
     const { x, y } = this.place.heroStart;
     this.hero = this.physics.add
-      .sprite(x, y, HERO_FRAMES, 0)
+      .sprite(x, y, framesOf("hero"), 0)
       .setOrigin(0.5, BASELINE)
       .setScale(1 / ART_SCALE)
       .setDepth(y)
@@ -251,11 +232,11 @@ class PlaceScene extends Phaser.Scene {
     this.hero.body
       .setSize(HERO_BODY.width * ART_SCALE, HERO_BODY.height * ART_SCALE, false)
       .setOffset(
-        ((HERO_FRAME.width - HERO_BODY.width) / 2) * ART_SCALE,
-        (HERO_FRAME.height * BASELINE - HERO_BODY.height) * ART_SCALE,
+        ((SHEETS.hero.width - HERO_BODY.width) / 2) * ART_SCALE,
+        (SHEETS.hero.height * BASELINE - HERO_BODY.height) * ART_SCALE,
       );
 
-    this.standFrame = 0;
+    this.heroView = HERO_VIEWS[0];
     this.physics.add.collider(this.hero, this.obstacles);
   }
 
@@ -273,9 +254,10 @@ class PlaceScene extends Phaser.Scene {
   }
 
   update(time, delta) {
+    // ძაღლი კოშკიდან ყურებისასაც აგრძელებს გზას, თორემ ადგილზე ირბენდა.
+    this.dog?.update(delta);
     if (this.isLooking) return;
     this.moveHero();
-    this.dog?.update(time, delta);
     this.checkStones();
     this.checkGoals();
   }
@@ -296,18 +278,32 @@ class PlaceScene extends Phaser.Scene {
     // setLength იმისთვის, რომ დიაგონალზე სიარული უფრო სწრაფი არ გამოვიდეს.
     this.hero.body.velocity.set(dx, dy).setLength(this.horse?.isRiding ? RIDE_SPEED : HERO_SPEED);
 
-    const view = dx !== 0 ? "side" : dy < 0 ? "up" : "down";
-    this.standFrame = { down: 0, up: 3, side: 6 }[view];
+    const view = [dx !== 0 && "side", dy !== 0 && (dy < 0 ? "up" : "down")].filter(Boolean).join("-");
+    this.heroView = view;
     this.hero.setFlipX(dx < 0);
-    this.hero.play(`walk-${view}`, true);
+    this.playStep(this.hero, `hero-walk-${view}`);
     // ვინც უფრო დაბლა დგას, ის უფრო ახლოსაა და წინ უნდა დაიხატოს.
     this.hero.setDepth(this.hero.y);
   }
 
   stopHero() {
     this.hero.setVelocity(0);
-    this.hero.anims.stop();
-    this.hero.setFrame(this.standFrame);
+    this.playIdle(this.hero, `hero-idle-${this.heroView}`);
+  }
+
+  // დგომისას: სუნთქავს, თვალს ახამხამებს, კუდს აქნევს. თუ მოძრაობა შეზღუდულია, უბრალოდ დგას.
+  playIdle(sprite, move) {
+    if (sprite.anims.getName() === move) return;
+    sprite.play(move);
+    if (IS_CALM) sprite.stop();
+  }
+
+  // სიარული ან სირბილი. მოხვევისას ნაბიჯი იმავე კადრიდან გრძელდება, რომ ფეხები არ ახტეს.
+  playStep(sprite, move) {
+    const previous = sprite.anims.getName();
+    if (previous === move) return;
+    const startFrame = /walk|run/.test(previous) ? sprite.anims.currentFrame.index - 1 : 0;
+    sprite.play({ key: move, startFrame });
   }
 
   // წარწერა მხოლოდ მანამ ჩანს, სანამ პერსონაჟი ქვასთან დგას: სიტყვა უნდა დაიმახსოვროს.
@@ -451,7 +447,7 @@ class PlaceScene extends Phaser.Scene {
   }
 
   placeHero({ x, y }) {
-    this.standFrame = 0;
+    this.heroView = HERO_VIEWS[0];
     this.hero.setFlipX(false).setDepth(y);
     this.hero.body.reset(x, y);
   }
@@ -527,7 +523,7 @@ class PlaceScene extends Phaser.Scene {
     this.horse?.reset();
     this.items.forEach((item) => {
       this.moveItem(item, this.place.items.find(({ id }) => id === item.id));
-      item.picture.setTexture(item.brokenImage ?? item.id);
+      if (item.brokenImage) item.picture.setTexture(item.brokenImage);
       item.label.setVisible(false);
       this.hideUntilNeeded(item);
     });

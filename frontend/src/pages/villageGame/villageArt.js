@@ -41,36 +41,44 @@ import tree from "../../assets/village-game/tree.svg?raw";
 import trousers from "../../assets/village-game/trousers.svg?raw";
 import water from "../../assets/village-game/water.svg?raw";
 import well from "../../assets/village-game/well.svg?raw";
+import { SHEETS } from "./sheets";
 
 const toDataUrl = (svg) => `data:image/svg+xml;base64,${btoa(svg)}`;
+
+// კადრების ბადიდან მხოლოდ პირველს აჩვენებს: პატარა რუკისა და წაწერის ფანჯრისთვის.
+const firstFrame = (name, svg) => {
+  const { width, height } = SHEETS[name];
+  return toDataUrl(
+    svg.replace(/width="\d+" height="\d+" viewBox="[^"]+"/, `width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"`),
+  );
+};
 
 export const ART = {
   apple: toDataUrl(apple),
   appletree: toDataUrl(appletree),
-  bear: toDataUrl(bear),
-  bird: toDataUrl(bird),
+  bear: firstFrame("bear", bear),
+  bird: firstFrame("bird", bird),
   book: toDataUrl(book),
   bridge: toDataUrl(bridge),
   brokenbridge: toDataUrl(brokenbridge),
   cauldron: toDataUrl(cauldron),
   cheese: toDataUrl(cheese),
-  dog: toDataUrl(dog),
+  dog: firstFrame("dog", dog),
   egg: toDataUrl(egg),
   fire: toDataUrl(fire),
   fireplace: toDataUrl(fireplace),
   glass: toDataUrl(glass),
-  goat: toDataUrl(goat),
+  goat: firstFrame("goat", goat),
   ground: toDataUrl(ground),
   hat: toDataUrl(hat),
-  hero: toDataUrl(hero),
-  horse: toDataUrl(horse),
+  horse: firstFrame("horse", horse),
   house: toDataUrl(house),
   hut: toDataUrl(hut),
   khinkali: toDataUrl(khinkali),
   knife: toDataUrl(knife),
   ladder: toDataUrl(ladder),
-  rabbit: toDataUrl(rabbit),
-  sheep: toDataUrl(sheep),
+  rabbit: firstFrame("rabbit", rabbit),
+  sheep: firstFrame("sheep", sheep),
   shoe: toDataUrl(shoe),
   sieve: toDataUrl(sieve),
   sock: toDataUrl(sock),
@@ -85,6 +93,14 @@ export const ART = {
   well: toDataUrl(well),
 };
 
-// hero.svg კადრების ბადეა: 3 სვეტი (დგას, ნაბიჯი 1, ნაბიჯი 2) და
-// 3 მწკრივი (წინიდან, ზურგიდან, გვერდიდან მარჯვნივ).
-export const HERO_FRAME = { width: 64, height: 88 };
+// კადრების მთლიანი ბადეები თამაშისთვის.
+export const SHEET_ART = {
+  bear: toDataUrl(bear),
+  bird: toDataUrl(bird),
+  dog: toDataUrl(dog),
+  goat: toDataUrl(goat),
+  hero: toDataUrl(hero),
+  horse: toDataUrl(horse),
+  rabbit: toDataUrl(rabbit),
+  sheep: toDataUrl(sheep),
+};
