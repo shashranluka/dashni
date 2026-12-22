@@ -1,10 +1,8 @@
 import { ART_SCALE, BASELINE } from "./sceneArt";
+import Steering from "./Steering";
 import { framesOf, HERO_VIEWS, SHEETS } from "./sheets";
-import { besides } from "./heroes";
 
 const BODY = { width: 26, height: 14 };
-
-export const STILL = { x: 0, y: 0 };
 
 /**
  * Hero
@@ -16,9 +14,7 @@ class Hero {
     this.scene = scene;
     this.id = description.id;
     this.description = description;
-    // ეკრანის ჯოისტიკი: თითო ღერძზე -1, 0 ან 1.
-    this.stick = STILL;
-    this.nearId = null;
+    this.steering = new Steering(scene, description.keys, true);
     this.view = HERO_VIEWS[0];
 
     const sheet = SHEETS[this.id];
@@ -36,10 +32,7 @@ class Hero {
         (sheet.height * BASELINE - BODY.height) * ART_SCALE,
       );
 
-    // ისრები გვერდს აღარ აგორებს. ასოებს ბრაუზერს არ ვართმევთ: სხვაგანაც სჭირდება.
-    const isArrows = description.keys.up === "UP";
-    this.keys = scene.input.keyboard.addKeys(description.keys, isArrows);
-    this.placeBesides(scene.place.heroStart);
+    this.place(scene.place.heroStart);
   }
 
   get x() {
@@ -54,18 +47,12 @@ class Hero {
     return this.sprite.body.velocity;
   }
 
-  get height() {
-    return this.sprite.displayHeight;
+  get isWalking() {
+    return this.velocity.x !== 0 || this.velocity.y !== 0;
   }
 
-  // საით უნდა წასვლა მოთამაშეს.
-  wantedDirection() {
-    const { up, down, left, right } = this.keys;
-    const keys = {
-      x: Number(right.isDown) - Number(left.isDown),
-      y: Number(down.isDown) - Number(up.isDown),
-    };
-    return keys.x || keys.y ? keys : this.stick;
+  get height() {
+    return this.sprite.displayHeight;
   }
 
   walk({ x, y }, speed) {
@@ -78,8 +65,6 @@ class Hero {
     this.view = [x !== 0 && "side", y !== 0 && (y < 0 ? "up" : "down")].filter(Boolean).join("-");
     this.sprite.setFlipX(x < 0);
     this.scene.playStep(this.sprite, `${this.id}-walk-${this.view}`);
-    // ვინც უფრო დაბლა დგას, ის უფრო ახლოსაა და წინ უნდა დაიხატოს.
-    this.sprite.setDepth(this.y);
   }
 
   stop() {
@@ -88,23 +73,25 @@ class Hero {
   }
 
   release() {
-    this.stick = STILL;
+    this.steering.release();
     this.stop();
-  }
-
-  moveTo({ x, y }) {
-    this.sprite.setDepth(y).body.reset(x, y);
   }
 
   // ახალ ადგილას გადაჰყავს: იქ მოთამაშისკენ იყურება.
   place(spot) {
     this.view = HERO_VIEWS[0];
-    this.sprite.setFlipX(false);
-    this.moveTo(spot);
+    this.sprite.setFlipX(false).body.reset(spot.x, spot.y);
   }
 
-  placeBesides(spot) {
-    this.place(besides(spot, this.description));
+  // კადრის ბოლოს, როცა ახალ ადგილზეა. საზღვარს გადაცდენილს უახლოეს სავალ წერტილზე
+  // აბრუნებს: ირიბ კიდეს ასე მიუყვება.
+  settle(area) {
+    if (area) {
+      const { x, y } = area.keep(this);
+      this.sprite.setPosition(x, y);
+    }
+    // ვინც უფრო დაბლა დგას, ის უფრო ახლოსაა და წინ უნდა დაიხატოს.
+    this.sprite.setDepth(this.y);
   }
 
   distanceTo({ x, y, body }) {

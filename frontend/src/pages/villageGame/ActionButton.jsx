@@ -1,17 +1,20 @@
+import { keepFocus } from "./keepFocus";
 import { FACES } from "./villageArt";
 
-// ჩნდება, როცა პერსონაჟს რაღაცის გაკეთება შეუძლია, და მის მხარეს დგას: გოგოს
-// ღილაკი მარცხნივ, ბიჭის მარჯვნივ. კლავიატურაზეც თითოს თავისი კლავიში აქვს.
-function ActionButton({ hero, label, description, onClick }) {
+// ჩნდება, როცა პერსონაჟს ან დამხმარეს რაღაცის გაკეთება შეუძლია. კლავიატურაზეც თითოს
+// თავისი კლავიში აქვს.
+function ActionButton({ character, label, description, onClick }) {
+  const { id, name, side, action } = character;
   return (
     <button
       type="button"
-      className={`village-game__primary village-game__action village-game__action--${hero.side}`}
-      aria-label={`${hero.name}: ${description ?? label}`}
+      className={`village-game__primary village-game__action village-game__action--${side}`}
+      aria-label={`${name}: ${description ?? label}`}
+      onMouseDown={keepFocus}
       onClick={onClick}
     >
-      <img src={FACES[hero.id]} alt="" />
-      {label} <kbd>{hero.action.label}</kbd>
+      <img src={FACES[id]} alt="" />
+      {label} <kbd>{action.label}</kbd>
     </button>
   );
 }

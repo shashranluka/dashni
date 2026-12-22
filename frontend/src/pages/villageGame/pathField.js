@@ -12,18 +12,21 @@ const NEIGHBOURS = [
  * ნებისმიერი წერტილიდან გზის გაგება მარტივია: ყოველ ჯერზე იმ მეზობელზე
  * გადავდივართ, რომელიც მიზანთან უფრო ახლოსაა.
  *
- * @param {{ width: number, height: number }} size
+ * @param {object} place
+ * @param {{ width: number, height: number }} place.size
+ * @param {{ contains: (spot: { x: number, y: number }) => boolean }} place.area - სავალი ადგილი
  * @param {{ x: number, y: number, width: number, height: number }[]} obstacles - x, y ზედა მარცხენა კუთხეა
  * @param {{ x: number, y: number, body: { width: number, height: number } }} target
  * @returns {(from: { x: number, y: number }, steps: number) => { x: number, y: number } | null}
  *   წერტილი გზაზე steps უჯრით წინ; null, თუ იქიდან მიზნამდე გზა არ არის
  */
-export const createPathField = (size, obstacles, target) => {
+export const createPathField = ({ size, area }, obstacles, target) => {
   const columns = Math.ceil(size.width / CELL);
   const rows = Math.ceil(size.height / CELL);
   const distance = new Int32Array(columns * rows).fill(-1);
   const blocked = new Uint8Array(columns * rows);
   const isInside = (column, row) => column >= 0 && row >= 0 && column < columns && row < rows;
+  const spotOf = (cell) => ({ x: (cell % columns) * CELL, y: Math.floor(cell / columns) * CELL });
 
   const eachCell = ({ x, y, width, height }, margin, visit) => {
     const lastColumn = Math.floor((x + width + margin.side) / CELL);
@@ -44,7 +47,7 @@ export const createPathField = (size, obstacles, target) => {
     { x: target.x - width / 2, y: target.y - height, width, height },
     { side: MARGIN.side + CELL, above: MARGIN.above + CELL, below: MARGIN.below + CELL },
     (cell) => {
-      if (blocked[cell]) return;
+      if (blocked[cell] || !area.contains(spotOf(cell))) return;
       distance[cell] = 0;
       queue.push(cell);
     },
@@ -58,7 +61,7 @@ export const createPathField = (size, obstacles, target) => {
 
   for (let i = 0; i < queue.length; i += 1) {
     neighboursOf(queue[i]).forEach((cell) => {
-      if (blocked[cell] || distance[cell] !== -1) return;
+      if (blocked[cell] || distance[cell] !== -1 || !area.contains(spotOf(cell))) return;
       distance[cell] = distance[queue[i]] + 1;
       queue.push(cell);
     });
@@ -75,6 +78,6 @@ export const createPathField = (size, obstacles, target) => {
     if (cell === undefined) return null;
 
     for (let step = 0; step < steps && distance[cell] > 0; step += 1) cell = closest(neighboursOf(cell));
-    return { x: (cell % columns) * CELL, y: Math.floor(cell / columns) * CELL };
+    return spotOf(cell);
   };
 };

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { ART } from "./villageArt";
-import { ITEMS, LETTERS } from "./places";
 
 const MAX_LETTERS = 10;
 
@@ -9,8 +8,8 @@ const WAYS = [
   { id: "type", label: "აკრეფა" },
 ];
 
-const explainMistake = (wrongWord) =>
-  ITEMS.some(({ word }) => word === wrongWord)
+const explainMistake = (wrongWord, items) =>
+  items.some(({ word }) => word === wrongWord)
     ? `„${wrongWord}“ სხვა რამეს ნიშნავს`
     : "ასე არ იწერება. სცადე კიდევ ან ქვას თავიდან შეხედე";
 
@@ -20,7 +19,8 @@ const explainMistake = (wrongWord) =>
  * თვითონ კრეფს. ასოები ღილაკებითაც იწერება, რადგან „ჰ̧“ ჩვეულებრივ
  * კლავიატურაზე არ არის, დანარჩენი კი კლავიატურითაც.
  */
-function WriteDialog({ question, readWords, way, onWayChange, onSubmit, onClose }) {
+function WriteDialog({ region, question, readWords, way, onWayChange, onSubmit, onClose }) {
+  const { items, letters: allLetters } = region;
   const { item, wrongWord, solved } = question;
   const [letters, setLetters] = useState([]);
   const dialogRef = useRef(null);
@@ -47,7 +47,7 @@ function WriteDialog({ question, readWords, way, onWayChange, onSubmit, onClose 
     else if (e.key === "Backspace") erase();
     // თუ ფოკუსი ღილაკზეა, Enter თვითონ ამ ღილაკს აჭერს.
     else if (e.key === "Enter" && e.target === dialogRef.current) submit();
-    else if (LETTERS.includes(e.key)) add(e.key);
+    else if (allLetters.includes(e.key)) add(e.key);
   };
 
   // თაგვით დაჭერილმა ღილაკმა ფოკუსი არ უნდა წაიღოს, თორემ Enter სიტყვის
@@ -98,7 +98,7 @@ function WriteDialog({ question, readWords, way, onWayChange, onSubmit, onClose 
 
         {!solved && isTyping && (
           <div className="village-game__letters">
-            {LETTERS.map((letter) => (
+            {allLetters.map((letter) => (
               <button key={letter} type="button" onMouseDown={keepFocus} onClick={() => add(letter)}>
                 {letter}
               </button>
@@ -127,7 +127,7 @@ function WriteDialog({ question, readWords, way, onWayChange, onSubmit, onClose 
 
         <p className="village-game__feedback" role="status">
           {solved && `სწორია! ${item.word} — ${item.translation}`}
-          {isWrong && explainMistake(wrongWord)}
+          {isWrong && explainMistake(wrongWord, items)}
           {solved && item.reward && <span className="village-game__reward">{item.reward}</span>}
         </p>
 

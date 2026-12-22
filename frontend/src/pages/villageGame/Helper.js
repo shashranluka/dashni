@@ -1,0 +1,239 @@
+import { createPathField } from "./pathField";
+import { turnTo } from "./sheets";
+
+// დავალებები, რომლებსაც თავისით ასრულებს. მართვა ორივეს აჩერებს.
+const COME = "come";
+const SEARCH = "search";
+
+const MAX_SPEED = 480;
+// ამაზე შორიდან პერსონაჟთან გზით მოდის და ხეებს, ქვებსა და მდინარეს უვლის. ახლოს უკვე
+// პირდაპირ მიდის.
+const NEAR = 180;
+// რამდენი უჯრით წინ იყურება, როცა გზას მიჰყვება, და რამდენით უსწრებს პერსონაჟს, როცა
+// გზას თვითონ აჩვენებს.
+const WAY_STEPS = 7;
+const LEAD_STEPS = 11;
+// ამ მანძილზე უკვე მოსულია, თუნდაც პერსონაჟი მიდიოდეს.
+const ARRIVED = 50;
+
+// ადგილიდან მაშინ იძვრის, როცა მიზანი RUN_FROM-ზე შორსაა, და STOP_AT-თან ჩერდება.
+// ეს ზღვრები რომ ერთი იყოს, მიზანთან მისული შეკრთებოდა ხოლმე.
+const RUN_FROM = 26;
+const STOP_AT = 7;
+// რამდენ მილიწამში აღწევს სრულ სიჩქარეს: ერთბაშად არ იძვრის და არ ჩერდება.
+const EASE_TIME = 110;
+// ამაზე ნელა უკვე დგას.
+const STANDING_SPEED = 25;
+// ხედს ამაზე ხშირად არ იცვლის (მილიწამი), თორემ მოხვევისას ნახატი ციმციმებდა.
+const TURN_PAUSE = 180;
+
+// ფეხების ადგილი ისეთივეა, როგორც პერსონაჟის: სადაც ის გაივლის, დამხმარეც გაეტევა.
+const FEET = { width: 26, height: 14 };
+
+const gapBetween = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/**
+ * Helper
+ * ცხენი ან ძაღლი, რომელსაც სახელი უკვე აწერია. დგას იქ, სადაც დატოვეს, სანამ მოთამაშე
+ * არ მართავს, არ დაუძახებს ან ქვას არ მოაძებნინებს.
+ */
+class Helper {
+  constructor(scene, item, description, steering) {
+    this.scene = scene;
+    this.item = item;
+    this.description = description;
+    this.steering = steering;
+    // ცხენზე ზის პერსონაჟი: ამ დროს მას HorseRide ხატავს.
+    this.isRidden = false;
+    this.isSteered = false;
+    this.isRunning = false;
+    // კამერა მასაც უყურებს: მართვის დაწყებიდან მანამ, სანამ პერსონაჟი თავის გზაზე არ წავა.
+    this.isWatched = false;
+    this.task = null;
+    this.stone = null;
+    this.wayToStone = null;
+    // სად იდგა პერსონაჟი, როცა მისკენ გზა ბოლოს გამოითვალა.
+    this.meeting = null;
+    this.wayToMeeting = null;
+    this.velocity = { x: 0, y: 0 };
+    this.turn = "";
+    this.sinceTurn = 0;
+
+    // უჩინარი მართკუთხედი, რომელსაც მართვისას დაბრკოლებები აჩერებს.
+    this.feet = scene.add.zone(item.x, item.y, FEET.width, FEET.height).setOrigin(0.5, 1);
+    scene.physics.add.existing(this.feet);
+    scene.physics.add.collider(this.feet, scene.obstacles);
+  }
+
+  get id() {
+    return this.description.id;
+  }
+
+  /** მოთამაშემ სხვა დამხმარე აირჩია. */
+  leave() {
+    this.stop();
+    if (!this.isRidden) this.stand();
+  }
+
+  stop() {
+    this.task = null;
+    this.isRunning = false;
+    this.isSteered = false;
+    this.velocity = { x: 0, y: 0 };
+    this.feet.body.velocity.set(0);
+  }
+
+  come() {
+    this.start(COME);
+  }
+
+  /** პერსონაჟს ქვასთან მიუძღვის. */
+  search(stone) {
+    this.start(SEARCH);
+    this.stone = stone;
+    this.wayToStone = this.findWay(stone);
+  }
+
+  start(task) {
+    this.task = task;
+    this.meeting = null;
+    this.isWatched = true;
+  }
+
+  findWay(target) {
+    const { obstacles, place } = this.scene;
+    const bodies = obstacles.getChildren().map(({ body }) => body).filter(({ enable }) => enable);
+    return createPathField(place, bodies, target);
+  }
+
+  /** პერსონაჟი ქვასთან მივიდა ან სიტყვა უმისოდაც დაწერა. */
+  endSearch(id) {
+    if (this.task === SEARCH && this.stone.id === id) this.task = null;
+  }
+
+  update(delta) {
+    this.feet.body.velocity.set(0);
+    this.isSteered = false;
+    if (this.isRidden) return;
+
+    const { hero, camera } = this.scene;
+    const wanted = this.steering.direction();
+    if ((wanted.x || wanted.y) && camera.canSee(this.item)) {
+      this.isWatched = true;
+      this.steer(camera.keepInView(this.item, wanted), delta);
+      return;
+    }
+
+    const goal = this.goal();
+    const hasArrived = gapBetween(this.item, hero) <= NEAR && gapBetween(this.item, goal) < (hero.isWalking ? ARRIVED : STOP_AT);
+    if (this.task === COME && hasArrived) this.task = null;
+    this.runTo(goal, delta);
+    if (hero.isWalking && !this.task) this.isWatched = false;
+  }
+
+  steer({ x, y }, delta) {
+    this.stop();
+    if (!x && !y) {
+      this.stand();
+      return;
+    }
+    this.isSteered = true;
+    this.showRun(this.feet.body.velocity.set(x, y).setLength(this.description.speed), delta);
+  }
+
+  goal() {
+    const { hero } = this.scene;
+    if (!this.task) return this.item;
+    if (gapBetween(this.item, hero) > NEAR) return this.stepToHero();
+    return (this.task === SEARCH && this.wayToStone(hero, LEAD_STEPS)) || this.besideHero();
+  }
+
+  // გზა იქამდეა გამოთვლილი, სადაც პერსონაჟი დაძახებისას იდგა. თუ მანამდე წავიდა, იქიდან
+  // ახალი გზა ითვლება: ყოველ კადრზე თავიდან გამოთვლა ძველ მოწყობილობას გაუჭირდებოდა.
+  stepToHero() {
+    const { x, y } = this.scene.hero;
+    if (!this.meeting || gapBetween(this.item, this.meeting) < NEAR / 2) {
+      this.meeting = { x, y };
+      this.wayToMeeting = this.findWay({ x, y, body: FEET });
+    }
+    return this.wayToMeeting(this.item, WAY_STEPS) ?? { x, y };
+  }
+
+  // პერსონაჟის გვერდით, იმ მხარეს, საიდანაც მოდის. თუ იქ სახლი ან ხე დგას, მეორე მხარეს.
+  besideHero() {
+    const { hero, place } = this.scene;
+    const near = this.item.x < hero.x ? -1 : 1;
+    const spots = [near, -near].map((side) => ({ x: hero.x + side * this.description.sideDistance, y: hero.y + 2 }));
+    return spots.find((spot) => place.area.contains(spot) && this.isFree(spot)) ?? { x: hero.x, y: hero.y };
+  }
+
+  isFree({ x, y }) {
+    return !this.scene.obstacles
+      .getChildren()
+      .some(({ body }) => body.enable && x > body.left && x < body.right && y > body.top && y < body.bottom);
+  }
+
+  runTo(goal, delta) {
+    const { item, velocity } = this;
+    const dx = goal.x - item.x;
+    const dy = goal.y - item.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > RUN_FROM) this.isRunning = true;
+    if (distance < STOP_AT) this.isRunning = false;
+
+    // რაც უფრო ჩამორჩა, მით უფრო სწრაფად გარბის.
+    const pull = this.isRunning ? Math.min(distance * 5, MAX_SPEED) / distance : 0;
+    const ease = Math.min(delta / EASE_TIME, 1);
+    velocity.x += (dx * pull - velocity.x) * ease;
+    velocity.y += (dy * pull - velocity.y) * ease;
+
+    if (Math.hypot(velocity.x, velocity.y) < STANDING_SPEED && !this.isRunning) {
+      this.lookAtHero(delta);
+      this.stand();
+      return;
+    }
+    const next = { x: item.x + (velocity.x * delta) / 1000, y: item.y + (velocity.y * delta) / 1000 };
+    this.scene.moveItem(item, this.scene.place.area.keep(next));
+    this.showRun(velocity, delta);
+  }
+
+  // კადრის ბოლოს: მართვისას ფეხები უკვე ახალ ადგილზეა, სხვა დროს კი თვითონ მიჰყვება.
+  settle() {
+    if (this.isSteered) this.scene.moveItem(this.item, this.scene.place.area.keep(this.feet));
+    this.feet.setPosition(this.item.x, this.item.y);
+  }
+
+  showRun({ x, y }, delta) {
+    const { item } = this;
+    const speed = Math.hypot(x, y);
+    if (Math.abs(x) > STANDING_SPEED) item.picture.setFlipX(x < 0);
+    this.lookAt(x, y, delta);
+    this.scene.playStep(item.picture, `${this.id}-run${this.turn}`);
+    item.picture.anims.timeScale = Math.min(Math.max(speed / this.description.pace, 0.6), 1.6);
+  }
+
+  // გვერდით მდგომ პერსონაჟს უყურებს. თუ ზედ მასთან დგას, მხარეს არ იცვლის.
+  lookAtHero(delta) {
+    const { hero } = this.scene;
+    const dx = hero.x - this.item.x;
+    const dy = hero.y - this.item.y;
+    if (Math.hypot(dx, dy) < this.description.sideDistance / 2) return;
+    this.lookAt(dx, dy, delta);
+    this.item.picture.setFlipX(dx < 0);
+  }
+
+  lookAt(dx, dy, delta) {
+    this.sinceTurn += delta;
+    const turn = turnTo(dx, dy, this.turn);
+    if (turn === this.turn || this.sinceTurn < TURN_PAUSE) return;
+    this.turn = turn;
+    this.sinceTurn = 0;
+  }
+
+  stand() {
+    this.item.picture.anims.timeScale = 1;
+    this.scene.playIdle(this.item.picture, `${this.id}-idle${this.turn}`);
+  }
+}
+
+export default Helper;

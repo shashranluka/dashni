@@ -43,11 +43,12 @@ export const HOUSE = {
   id: "house",
   ground: "house",
   size: { width: 1200, height: 825 },
+  view: { x: 0, y: 0, width: 1200, height: 825 },
   heroStart: { x: 600, y: 715 },
   arrival: { x: 600, y: 715 },
   items: ITEMS,
   doors: [
-    { id: "house-exit", to: "village", label: "გადი გარეთ", x: 600, y: 825, body: { width: 110, height: 20 } },
+    { id: "house-exit", to: "lowland", label: "გადი გარეთ", x: 600, y: 825, body: { width: 110, height: 20 } },
   ],
   walls: WALLS,
   scenery: [{ image: "hat", x: 1090, y: 360, body: BOX_BODY }],
