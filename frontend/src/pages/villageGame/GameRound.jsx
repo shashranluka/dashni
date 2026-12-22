@@ -1,0 +1,299 @@
+import { useEffect, useRef, useState } from "react";
+import { createVillageGame } from "./createVillageGame";
+import ActionButton from "./ActionButton";
+import Controls from "./Controls";
+import HelperChoice from "./HelperChoice";
+import { HELPERS, SWITCH_KEY } from "./helpers";
+import MapButton from "./MapButton";
+import MapDialog from "./MapDialog";
+import { MAP_KEY } from "./mapKey";
+import Stick from "./Stick";
+import WriteDialog from "./WriteDialog";
+
+const playSound = (name) => {
+  // თუ ბრაუზერმა ხმა დაბლოკა, თამაში უხმოდ გრძელდება.
+  new Audio(`/sounds/${name}.mp3`).play().catch(() => {});
+};
+
+/**
+ * GameRound
+ * ერთი თამაში არჩეულ მხარეში, თავიდან ბოლომდე. ახალი თამაშისთვის კომპონენტი
+ * თავიდან იქმნება, ამიტომ აქ არაფრის უკან დაბრუნება არ სჭირდება.
+ */
+function GameRound({ region, onPlayAgain, onLeave }) {
+  const { hero, items, doors, places } = region;
+  const stageRef = useRef(null);
+  const gameRef = useRef(null);
+  const [status, setStatus] = useState("loading");
+  const [place, setPlace] = useState(places[0]);
+  const [read, setRead] = useState([]);
+  // რომელ საგანთან ან კართან დგას პერსონაჟი.
+  const [nearId, setNearId] = useState(null);
+  const [isRiding, setIsRiding] = useState(false);
+  // რომელი ცხოველი ეხმარება ახლა პერსონაჟს; null, სანამ არცერთს აწერია სახელი.
+  const [helperId, setHelperId] = useState(null);
+  // სად იყო ყველაფერი, როცა რუკა გაიხსნა; null, თუ დახურულია.
+  const [mapSpots, setMapSpots] = useState(null);
+  const [question, setQuestion] = useState(null);
+  const [way, setWay] = useState("pick");
+  const [found, setFound] = useState([]);
+  const [missed, setMissed] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const start = async () => {
+      // canvas შრიფტის ჩატვირთვას თავად არ ელოდება, ამიტომ წინასწარ ვითხოვთ.
+      const words = region.items.map(({ word }) => word).join("");
+      await document.fonts.load('24px "ICL Symbol"', words).catch(() => {});
+      if (cancelled) return;
+
+      try {
+        gameRef.current = createVillageGame(stageRef.current, region, {
+          onReady: () => setStatus("ready"),
+          onError: () => setStatus("error"),
+          onRead: (id) => setRead((prev) => (prev.includes(id) ? prev : [...prev, id])),
+          onNear: setNearId,
+          onRide: setIsRiding,
+        });
+      } catch (error) {
+        console.error("თამაში ვერ გაეშვა:", error);
+        setStatus("error");
+      }
+    };
+    start();
+
+    return () => {
+      cancelled = true;
+      gameRef.current?.destroy();
+      gameRef.current = null;
+    };
+  }, [region]);
+
+  const isFinished = found.length === items.length && !question;
+  const isPlaying = status === "ready" && !question && !mapSpots && !isFinished;
+  // სახლში დამხმარე არ შედის.
+  const helpers = HELPERS.filter(({ id }) => found.includes(id) && place.items.some((item) => item.id === id));
+  const helper = helpers.find(({ id }) => id === helperId) ?? null;
+  const readWords = read.map((id) => items.find((item) => item.id === id).word);
+
+  const handleWrite = (item) => {
+    gameRef.current.pause();
+    setQuestion({ item, wrongWord: null, solved: false });
+  };
+
+  const handleOpenMap = () => {
+    gameRef.current.pause();
+    setMapSpots(gameRef.current.survey());
+  };
+
+  const handleCloseMap = () => {
+    setMapSpots(null);
+    gameRef.current.resume();
+  };
+
+  const handleEnter = (placeId) => {
+    gameRef.current.enter(placeId);
+    setPlace(places.find(({ id }) => id === placeId));
+  };
+
+  const handleChooseHelper = (id) => {
+    if (id === helperId) return;
+    setHelperId(id);
+    gameRef.current.setHelper(id);
+  };
+
+  const nearItem = items.find(({ id }) => id === nearId);
+  const isUnnamed = Boolean(nearItem) && !found.includes(nearId);
+
+  // რა შეუძლია პერსონაჟს ახლა გააკეთოს; null, თუ არაფერი.
+  const findAction = () => {
+    const door = doors.find(({ id }) => id === nearId);
+    if (door) return { label: door.label, onClick: () => handleEnter(door.to) };
+
+    if (isUnnamed) {
+      return {
+        label: "წააწერე",
+        description: `წააწერე სიტყვა: ${nearItem.translation}`,
+        onClick: () => handleWrite(nearItem),
+      };
+    }
+    if (nearItem?.action) return { label: nearItem.action, onClick: () => gameRef.current.act(nearId) };
+    if (isRiding) return { label: "ჩამოდი", description: "ჩამოდი ცხენიდან", onClick: () => gameRef.current.dismount() };
+    return null;
+  };
+  const action = findAction();
+
+  const findHelperAction = () => {
+    if (!helper || (helper.id === "horse" && isRiding)) return null;
+    // ძაღლი იმ საგნის ქვას ეძებს, რომელთანაც პერსონაჟი დგას. სხვაგან, ცხენივით, უბრალოდ მოდის.
+    if (helper.id === "dog" && isUnnamed) {
+      return {
+        label: "მოძებნე ქვა",
+        description: `მოძებნე ქვა: ${nearItem.translation}`,
+        onClick: () => gameRef.current.searchStone(nearId),
+      };
+    }
+    return { label: "მოდი აქ", onClick: () => gameRef.current.callHelper() };
+  };
+  const helperAction = findHelperAction();
+
+  const handleSwitchHelper = () => {
+    const other = helpers.find(({ id }) => id !== helperId);
+    if (other) handleChooseHelper(other.id);
+  };
+
+  // ფოკუსი სადაც არ უნდა იყოს, კლავიშები მუშაობს, გარდა ღილაკისა და ბმულისა: იქ
+  // Enter და Space თვითონ მათ აჭერს.
+  useEffect(() => {
+    if (!isPlaying) return undefined;
+
+    const handlers = {
+      [hero.action.code]: action?.onClick,
+      [HELPERS[0].action.code]: helperAction?.onClick,
+      [SWITCH_KEY.code]: handleSwitchHelper,
+      [MAP_KEY.code]: handleOpenMap,
+    };
+    const handleKeyDown = (e) => {
+      const hasModifier = e.ctrlKey || e.metaKey || e.altKey;
+      if (!(e.code in handlers) || hasModifier || e.target.closest("a, button, input, textarea, select")) return;
+      e.preventDefault();
+      if (!e.repeat) handlers[e.code]?.();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  });
+
+  const handleSubmit = (word) => {
+    const { item } = question;
+
+    if (word === item.word) {
+      playSound("success");
+      setQuestion({ ...question, solved: true });
+      setFound((prev) => [...prev, item.id]);
+      gameRef.current.markFound(item.id);
+      // პირველივე ცხოველი მაშინვე დამხმარე ხდება, მეორეს კი მოთამაშე თვითონ ირჩევს.
+      if (!helperId && HELPERS.some(({ id }) => id === item.id)) handleChooseHelper(item.id);
+    } else {
+      playSound("error");
+      setQuestion({ ...question, wrongWord: word });
+      setMissed((prev) => (prev.includes(item.id) ? prev : [...prev, item.id]));
+    }
+  };
+
+  const handleClose = () => {
+    setQuestion(null);
+    // ბოლო სიტყვის შემდეგ თამაში გაჩერებული რჩება: შედეგის ფანჯარა ჩანს.
+    if (found.length < items.length) gameRef.current.resume();
+  };
+
+  const handleLeave = () => {
+    const hasNothingToLose = found.length === 0 || isFinished;
+    if (hasNothingToLose || window.confirm("ამ თამაშში დაწერილი სიტყვები დაიკარგება. აირჩევ სხვა ადგილს?")) onLeave();
+  };
+
+  return (
+    <>
+      <div className="village-game__header">
+        <h1>სიტყვები სოფელში: {region.name}</h1>
+        <p className="village-game__score">
+          წაწერილია: <strong>{found.length}/{items.length}</strong>
+        </p>
+      </div>
+      <p className="village-game__hint">
+        ქვებზე წაიკითხე თუშური სიტყვები, დაიმახსოვრე და წააწერე იმას, რასაც ნიშნავს.{" "}
+        <button type="button" className="village-game__link" onClick={handleLeave}>
+          სხვა ადგილი
+        </button>
+      </p>
+
+      <div className="village-game__stage">
+        {/* სანამ ნახატები ჩაიტვირთება, canvas შავია და „იტვირთება“ ზედ არ იკითხებოდა. */}
+        <div
+          ref={stageRef}
+          className="village-game__canvas"
+          style={{ visibility: status === "ready" ? "visible" : "hidden" }}
+        />
+
+        {status === "loading" && <p className="village-game__message">იტვირთება…</p>}
+        {status === "error" && (
+          <p className="village-game__message" role="alert">
+            თამაში ვერ ჩაიტვირთა. განაახლე გვერდი და სცადე თავიდან.
+          </p>
+        )}
+
+        {isPlaying && (
+          <>
+            <Stick character={hero} onChange={(direction) => gameRef.current?.setStick(direction)} />
+            {action && <ActionButton character={hero} {...action} />}
+            {helper && (
+              <Stick
+                key={helper.id}
+                character={helper}
+                onChange={(direction) => gameRef.current?.setHelperStick(direction)}
+              />
+            )}
+            {helpers.length > 1 && (
+              <HelperChoice helpers={helpers} activeId={helperId} onChoose={handleChooseHelper} />
+            )}
+            {helperAction && <ActionButton character={helper} {...helperAction} />}
+            <MapButton onClick={handleOpenMap} />
+          </>
+        )}
+
+        {mapSpots && (
+          <MapDialog
+            place={place}
+            hero={hero}
+            spots={mapSpots}
+            readIds={read}
+            foundIds={found}
+            onClose={handleCloseMap}
+          />
+        )}
+
+        {question && (
+          <WriteDialog
+            region={region}
+            question={question}
+            readWords={readWords}
+            way={way}
+            onWayChange={setWay}
+            onSubmit={handleSubmit}
+            onClose={handleClose}
+          />
+        )}
+
+        {isFinished && (
+          <div className="village-game__overlay">
+            <div className="village-game__dialog village-game__dialog--result" role="status">
+              <h2>ყველა სიტყვა წააწერე!</h2>
+              <ul className="village-game__words">
+                {items.map(({ id, word, translation }) => (
+                  <li key={id}>
+                    <strong>{word}</strong> — {translation}
+                  </li>
+                ))}
+              </ul>
+              <p className="village-game__feedback">
+                პირველივე ცდაზე დაწერე: {items.length - missed.length}/{items.length}
+              </p>
+              <div className="village-game__actions">
+                <button type="button" className="village-game__secondary" onClick={onLeave}>
+                  სხვა ადგილი
+                </button>
+                <button type="button" className="village-game__primary" onClick={onPlayAgain}>
+                  თავიდან თამაში
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <Controls characters={helper ? [helper, hero] : [hero]} />
+    </>
+  );
+}
+
+export default GameRound;

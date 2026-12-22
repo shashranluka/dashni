@@ -15,11 +15,10 @@ const directionOf = (dx, dy) => {
 
 /**
  * Stick
- * ერთი პერსონაჟის ჯოისტიკი ტელეფონისთვის: მარცხენა ცერით ერთს ვმართავთ, მარჯვენათი
- * მეორეს. კომპიუტერზე CSS მალავს.
+ * პერსონაჟის ან დამხმარის ჯოისტიკი ტელეფონისთვის. კომპიუტერზე CSS მალავს.
  */
-function Stick({ hero, onChange }) {
-  const { id, name, side } = hero;
+function Stick({ character, onChange }) {
+  const { id, name, side } = character;
   const [shift, setShift] = useState({ x: 0, y: 0 });
   const sentRef = useRef("0,0");
   const stickRef = useRef(null);
@@ -28,7 +27,7 @@ function Stick({ hero, onChange }) {
     const key = `${direction.x},${direction.y}`;
     if (key === sentRef.current) return;
     sentRef.current = key;
-    onChange(id, direction);
+    onChange(direction);
   };
 
   const follow = ({ clientX, clientY }) => {

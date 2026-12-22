@@ -1,14 +1,13 @@
-import { HEROES } from "./heroes";
 import { FACES } from "./villageArt";
 
-// როგორ იმართება ორივე პერსონაჟი კლავიატურით. ტელეფონზე ჯოისტიკები ისედაც ჩანს.
-function Controls() {
+// როგორ იმართება პერსონაჟი და დამხმარე კლავიატურით. ტელეფონზე ჯოისტიკები ისედაც ჩანს.
+function Controls({ characters }) {
   return (
     <ul className="village-game__controls">
-      {HEROES.map(({ id, name, keyLabels, action }) => (
+      {characters.map(({ id, name, keyLabels, action }) => (
         <li key={id}>
           <img src={FACES[id]} alt="" />
-          <span>
+          <div>
             <strong>{name}</strong>
             <span className="village-game__keys">
               {keyLabels.map((key) => (
@@ -18,7 +17,7 @@ function Controls() {
             <span className="village-game__keys">
               <kbd>{action.label}</kbd> მოქმედება
             </span>
-          </span>
+          </div>
         </li>
       ))}
     </ul>

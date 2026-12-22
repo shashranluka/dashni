@@ -1,6 +1,5 @@
 import Phaser from "phaser";
 import PlaceScene from "./PlaceScene";
-import { PLACES, START_PLACE } from "./places";
 
 // 2-ზე მეტი სიმკვრივე თვალისთვის თითქმის შეუმჩნეველია, ბატარეას კი ხარჯავს.
 const MAX_PIXEL_RATIO = 2;
@@ -27,34 +26,24 @@ const watchSize = (element, onChange) => {
  * ობიექტები არ იცის და მხოლოდ დაბრუნებული ფუნქციებით სარგებლობს.
  *
  * @param {HTMLElement} parent - ელემენტი, რომელსაც CSS-ით აქვს ზომა მიცემული
+ * @param {object} region - არჩეული მხარე: REGIONS-ის ერთ-ერთი ელემენტი
  * @param {object} callbacks
  * @param {() => void} callbacks.onReady
- * @param {(heroId: string, x: number, y: number) => void} callbacks.onMove - ყოველ კადრზე, თითო პერსონაჟის ადგილი
- * @param {(stones: { id: string, x: number, y: number }[]) => void} callbacks.onScatter - სად დაიდო რომელი საგნის ქვა
- * @param {(id: string) => void} callbacks.onRead - რომელიმე პერსონაჟი მივიდა ქვასთან და სიტყვა წაიკითხა
- * @param {(heroId: string, id: string | null) => void} callbacks.onNear - რომელ საგანთან ან კართან დგას პერსონაჟი;
+ * @param {(id: string) => void} callbacks.onRead - პერსონაჟი მივიდა ქვასთან და სიტყვა წაიკითხა
+ * @param {(id: string | null) => void} callbacks.onNear - რომელ საგანთან ან კართან დგას პერსონაჟი;
  *   null, თუ არცერთთან
- * @param {(id: string, spot: { x: number, y: number } | null) => void} callbacks.onItemMove - ცხოველი
- *   სხვა ადგილას გადავიდა; null, თუ ახლა პერსონაჟებთან ერთადაა
- * @param {(heroIds: string[]) => void} callbacks.onRide - ვინ ზის ცხენზე
+ * @param {(isRidden: boolean) => void} callbacks.onRide - პერსონაჟი ცხენზე შეჯდა ან ჩამოვიდა
  * @param {() => void} callbacks.onError
  */
-export const createVillageGame = (parent, callbacks) => {
+export const createVillageGame = (parent, region, callbacks) => {
   const pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
   const measure = () => ({
     width: Math.round(parent.clientWidth * pixelRatio),
     height: Math.round(parent.clientHeight * pixelRatio),
   });
 
-  const scenes = Object.values(PLACES).map((place) => new PlaceScene(place, pixelRatio, callbacks));
-  const sceneOf = (placeId) => scenes.find(({ place }) => place.id === placeId);
-
-  // სანამ ერთ ადგილას ვართ, მეორე „სძინავს“ და იქ ყველაფერი ისე რჩება, როგორც დავტოვეთ.
-  let active = sceneOf(START_PLACE);
-  const show = (placeId) => {
-    active.scene.switch(placeId);
-    active = sceneOf(placeId);
-  };
+  const scenes = region.places.map((place) => new PlaceScene(place, region, pixelRatio, callbacks));
+  let [active] = scenes;
 
   const game = new Phaser.Game({
     type: Phaser.AUTO,
@@ -79,22 +68,22 @@ export const createVillageGame = (parent, callbacks) => {
   });
 
   return {
-    setStick: (heroId, direction) => active.setStick(heroId, direction),
-    markFound: (id, heroId) => active.markFound(id, heroId),
+    setStick: (direction) => active.setStick(direction),
+    setHelperStick: (direction) => active.setHelperStick(direction),
+    setHelper: (id) => active.setHelper(id),
+    callHelper: () => active.callHelper(),
+    searchStone: (itemId) => active.searchStone(itemId),
+    markFound: (id) => active.markFound(id),
+    survey: () => active.survey(),
     pause: () => active.pause(),
     resume: () => active.scene.resume(),
-    act: (heroId, id) => active.act(heroId, id),
-    dismount: (heroId) => active.dismount(heroId),
+    act: (id) => active.act(id),
+    dismount: () => active.dismount(),
+    // სანამ ერთ ადგილას ვართ, მეორე „სძინავს“ და იქ ყველაფერი ისე რჩება, როგორც დავტოვეთ.
     enter: (placeId) => {
       active.leave();
-      show(placeId);
-    },
-    // თამაში მხოლოდ მაშინ მთავრდება, როცა ყველა ადგილი ნანახია, ამიტომ reset ყველას შეუძლია.
-    startOver: () => {
-      scenes.forEach((scene) => scene.reset());
-      // დაპაუზებულ ადგილს Phaser ვერ „აძინებს“, ამიტომ ჯერ ვაგრძელებთ და მერე ვტოვებთ.
-      active.scene.resume();
-      if (active.place.id !== START_PLACE) show(START_PLACE);
+      active.scene.switch(placeId);
+      active = scenes.find(({ place }) => place.id === placeId);
     },
     destroy: () => {
       stopWatchingSize();
