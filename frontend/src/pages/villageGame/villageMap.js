@@ -13,7 +13,6 @@ const ITEMS = [
   { id: "cauldron", word: "ჰერწ", translation: "ქვაბი", x: 590, y: 440, body: { width: 70, height: 24 } },
   { id: "fire", word: "წე", translation: "ცეცხლი", x: 890, y: 350, body: { width: 80, height: 26 } },
   { id: "bird", word: "ჰ̧აწუკ", translation: "ჩიტი", x: 1330, y: 690, body: { width: 74, height: 26 } },
-  { id: "strawberry", word: "მარწყვ", translation: "მარწყვი", x: 330, y: 880, body: { width: 90, height: 26 } },
   { id: "bear", word: "ჩა", translation: "დათვი", x: 1230, y: 1000, body: { width: 84, height: 28 } },
 
   // ამათ სახელის წაწერის შემდეგ ახალი შესაძლებლობა ემატება. reward მოთამაშეს ამას უხსნის,
@@ -28,16 +27,6 @@ const ITEMS = [
     body: { width: 156, height: 50 },
     // სახლთან ახლოს: სანამ მას სახელი არ აწერია, შიგნით ვერ შევალთ.
     stoneFits: ({ x, y }) => Math.hypot(x - 390, y - 400) < 250,
-  },
-  {
-    id: "tower",
-    word: "კოშკ",
-    translation: "კოშკი",
-    reward: "ახლა კოშკზე ასვლა და სოფლის ზემოდან დათვალიერება შეგიძლია.",
-    action: "ადი კოშკზე",
-    x: 1100,
-    y: 360,
-    body: TOWER_BODY,
   },
   {
     id: "horse",
@@ -141,6 +130,7 @@ const TREES = [
 
 const SCENERY = [
   { image: "tower", x: 200, y: 370, body: TOWER_BODY },
+  { image: "tower", x: 1100, y: 360, body: TOWER_BODY },
   ...TREES.map(([x, y]) => ({ image: "tree", x, y, body: TREE_BODY })),
 ];
 

@@ -16,7 +16,6 @@ import cheese from "../../assets/village-game/cheese.svg?raw";
 import dog from "../../assets/village-game/dog.svg?raw";
 import egg from "../../assets/village-game/egg.svg?raw";
 import fire from "../../assets/village-game/fire.svg?raw";
-import fireplace from "../../assets/village-game/fireplace.svg?raw";
 import girl from "../../assets/village-game/girl.svg?raw";
 import glass from "../../assets/village-game/glass.svg?raw";
 import goat from "../../assets/village-game/goat.svg?raw";
@@ -35,7 +34,6 @@ import sieve from "../../assets/village-game/sieve.svg?raw";
 import sock from "../../assets/village-game/sock.svg?raw";
 import spoon from "../../assets/village-game/spoon.svg?raw";
 import stone from "../../assets/village-game/stone.svg?raw";
-import strawberry from "../../assets/village-game/strawberry.svg?raw";
 import table from "../../assets/village-game/table.svg?raw";
 import tower from "../../assets/village-game/tower.svg?raw";
 import tree from "../../assets/village-game/tree.svg?raw";
@@ -70,7 +68,6 @@ export const ART = {
   dog: firstFrame("dog", dog),
   egg: toDataUrl(egg),
   fire: toDataUrl(fire),
-  fireplace: toDataUrl(fireplace),
   glass: toDataUrl(glass),
   goat: firstFrame("goat", goat),
   ground: toDataUrl(ground),
@@ -88,7 +85,6 @@ export const ART = {
   sock: toDataUrl(sock),
   spoon: toDataUrl(spoon),
   stone: toDataUrl(stone),
-  strawberry: toDataUrl(strawberry),
   table: toDataUrl(table),
   tower: toDataUrl(tower),
   tree: toDataUrl(tree),

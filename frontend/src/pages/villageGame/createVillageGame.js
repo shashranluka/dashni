@@ -37,7 +37,6 @@ const watchSize = (element, onChange) => {
  * @param {(id: string, spot: { x: number, y: number } | null) => void} callbacks.onItemMove - ცხოველი
  *   სხვა ადგილას გადავიდა; null, თუ ახლა პერსონაჟებთან ერთადაა
  * @param {(heroIds: string[]) => void} callbacks.onRide - ვინ ზის ცხენზე
- * @param {(isLooking: boolean) => void} callbacks.onLook - კოშკიდან ზემოდან ყურება დაიწყო ან დასრულდა
  * @param {() => void} callbacks.onError
  */
 export const createVillageGame = (parent, callbacks) => {
