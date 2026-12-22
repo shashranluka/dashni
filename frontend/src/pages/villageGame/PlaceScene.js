@@ -24,10 +24,6 @@ const MEET_DISTANCE = 24;
 
 const STONE_BODY = { width: 50, height: 16 };
 
-// კოშკიდან გადახედვა: რამდენ ხანს გრძელდება ასვლა (და ჩამოსვლა) და ზემოთ ყოფნა.
-const CLIMB_TIME = 800;
-const LOOK_TIME = 5000;
-
 // ერთი ადგილი: სოფელი ან სახლი. რა დევს მასში, places.js-ის აღწერიდან ირკვევა.
 class PlaceScene extends Phaser.Scene {
   constructor(place, pixelRatio, callbacks) {
@@ -51,7 +47,6 @@ class PlaceScene extends Phaser.Scene {
     createMoves(this, ART_SCALE);
     this.readIds = new Set();
     this.found = new Set();
-    this.isLooking = false;
 
     const { ground, size, scenery, walls, signs, items, doors, stoneSpots } = this.place;
 
@@ -79,7 +74,7 @@ class PlaceScene extends Phaser.Scene {
     // POST_UPDATE-ზე პერსონაჟები უკვე ახალ ადგილზე არიან.
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, () => {
       this.horse?.update();
-      if (!this.isLooking) this.pairCamera.update();
+      this.pairCamera.update();
       this.heroes.forEach(({ id, x, y }) => this.callbacks.onMove(id, x, y));
     });
 
@@ -184,9 +179,7 @@ class PlaceScene extends Phaser.Scene {
   }
 
   update(time, delta) {
-    // ძაღლი კოშკიდან ყურებისასაც აგრძელებს გზას, თორემ ადგილზე ირბენდა.
     this.dog?.update(delta);
-    if (this.isLooking) return;
     this.heroes.forEach((hero) => this.moveHero(hero));
     this.checkStones();
     this.heroes.forEach((hero) => this.checkGoals(hero));
@@ -262,35 +255,11 @@ class PlaceScene extends Phaser.Scene {
 
   /** საგნის ღილაკი, რომელიც სახელის წაწერის შემდეგ ჩნდება. */
   act(heroId, id) {
-    if (id === "tower") this.climbTower();
     if (id === "horse") this.horse.mount(this.heroOf(heroId));
   }
 
   dismount(heroId) {
     this.horse.dismount(this.heroOf(heroId));
-  }
-
-  // კამერა ისე შორდება, რომ მთელი სოფელი გამოჩნდეს, მერე კი უკან ბრუნდება.
-  climbTower() {
-    const time = IS_CALM ? 1 : CLIMB_TIME;
-
-    this.releaseKeys();
-    this.forgetNear();
-    this.setLooking(true);
-    this.pairCamera.showAll(time);
-
-    this.time.delayedCall(time + LOOK_TIME, () => {
-      this.pairCamera.goBack(time);
-      this.time.delayedCall(time, () => {
-        this.pairCamera.follow();
-        this.setLooking(false);
-      });
-    });
-  }
-
-  setLooking(isLooking) {
-    this.isLooking = isLooking;
-    this.callbacks.onLook(isLooking);
   }
 
   setNear(hero, id) {

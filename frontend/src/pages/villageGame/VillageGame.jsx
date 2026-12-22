@@ -29,7 +29,6 @@ function VillageGame() {
   const [riders, setRiders] = useState([]);
   // ცხოველები, რომლებიც თავიანთ ადგილას აღარ არიან; null ნიშნავს, რომ პერსონაჟებთან ერთად არიან.
   const [movedItems, setMovedItems] = useState({});
-  const [isLooking, setIsLooking] = useState(false);
   const [question, setQuestion] = useState(null);
   const [way, setWay] = useState("pick");
   const [found, setFound] = useState([]);
@@ -53,7 +52,6 @@ function VillageGame() {
           onNear: (heroId, id) => setNear((prev) => ({ ...prev, [heroId]: id })),
           onRide: setRiders,
           onItemMove: (id, spot) => setMovedItems((prev) => ({ ...prev, [id]: spot })),
-          onLook: setIsLooking,
         });
       } catch (error) {
         console.error("თამაში ვერ გაეშვა:", error);
@@ -70,7 +68,7 @@ function VillageGame() {
   }, []);
 
   const isFinished = found.length === ITEMS.length && !question;
-  const isPlaying = status === "ready" && !question && !isFinished && !isLooking;
+  const isPlaying = status === "ready" && !question && !isFinished;
   const readWords = read.map((id) => ITEMS.find((item) => item.id === id).word);
 
   const handleWrite = (item, heroId) => {

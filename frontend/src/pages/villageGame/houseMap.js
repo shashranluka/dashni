@@ -8,13 +8,11 @@ const ITEMS = [
   // მისაღები ოთახი
   { id: "table", word: "შტოლ", translation: "მაგიდა", x: 120, y: 335, body: { width: 128, height: 34 } },
   { id: "book", word: "ჟაგნ", translation: "წიგნი", x: 490, y: 345, body: BOX_BODY },
-  { id: "fireplace", word: "ბუხარ", translation: "ბუხარი", x: 300, y: 190, body: { width: 126, height: 40 } },
   { id: "ladder", word: "ლაპ", translation: "კიბე", x: 520, y: 190, body: { width: 62, height: 40 } },
   // ტანსაცმელი
   { id: "sock", word: "ჩხინდურ", translation: "წინდა", x: 710, y: 220, body: RACK_BODY },
   { id: "trousers", word: "სამუჴლ", translation: "შარვალი", x: 1090, y: 220, body: RACK_BODY },
   { id: "shoe", word: "ბაშმაკ", translation: "ფეხსაცმელი", x: 730, y: 360, body: { width: 100, height: 26 } },
-  { id: "hat", word: "ქუდ", translation: "ქუდი", x: 1090, y: 360, body: BOX_BODY },
   // სამზარეულო
   { id: "knife", word: "ნეკ", translation: "დანა", x: 110, y: 615, body: BOX_BODY },
   { id: "glass", word: "სტაქან", translation: "ჭიქა", x: 470, y: 615, body: BOX_BODY },
@@ -52,7 +50,7 @@ export const HOUSE = {
     { id: "house-exit", to: "village", label: "გადი გარეთ", x: 600, y: 825, body: { width: 110, height: 20 } },
   ],
   walls: WALLS,
-  scenery: [],
+  scenery: [{ image: "hat", x: 1090, y: 360, body: BOX_BODY }],
   signs: [
     { text: "მისაღები ოთახი", x: 120, y: 95 },
     { text: "ტანსაცმელი", x: 895, y: 95 },

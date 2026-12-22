@@ -22,8 +22,10 @@ class PairCamera {
     // canvas ეკრანის ნამდვილ პიქსელებშია, რუკა კი CSS პიქსელებში.
     this.pixelRatio = pixelRatio;
     this.focus = this.middle();
-    camera.setZoom(pixelRatio);
-    this.follow();
+    camera
+      .setZoom(pixelRatio)
+      .setBounds(0, 0, size.width, size.height)
+      .startFollow(this.focus, false, FOLLOW_EASE, FOLLOW_EASE);
   }
 
   middle() {
@@ -74,40 +76,10 @@ class PairCamera {
     return { x: limit("x"), y: limit("y") };
   }
 
-  follow() {
-    const { width, height } = this.size;
-    this.camera.setBounds(0, 0, width, height).startFollow(this.focus, false, FOLLOW_EASE, FOLLOW_EASE);
-  }
-
   update() {
     Object.assign(this.focus, this.middle());
     const zoom = this.camera.zoom / this.pixelRatio;
     this.camera.setZoom((zoom + (this.fittingZoom() - zoom) * ZOOM_EASE) * this.pixelRatio);
-  }
-
-  /** ისე შორდება, რომ მთელი რუკა გამოჩნდეს. */
-  showAll(time) {
-    const { camera, size } = this;
-    camera.stopFollow().removeBounds();
-    this.moveTo({ x: size.width / 2, y: size.height / 2 }, Math.min(camera.width / size.width, camera.height / size.height), time);
-  }
-
-  /** პერსონაჟებთან ბრუნდება. ამის შემდეგ follow უნდა გამოიძახონ. */
-  goBack(time) {
-    const zoom = this.fittingZoom();
-    const { width, height } = this.viewAt(zoom);
-    const { x, y } = this.middle();
-    // რუკის კიდესთან კამერა შუა წერტილს ცენტრში ვერ დააყენებს, ამიტომ იქ ვბრუნდებით, სადაც მართლა დადგება.
-    const target = {
-      x: clamp(x, width / 2, this.size.width - width / 2),
-      y: clamp(y, height / 2, this.size.height - height / 2),
-    };
-    this.moveTo(target, zoom * this.pixelRatio, time);
-  }
-
-  moveTo({ x, y }, zoom, time) {
-    this.camera.pan(x, y, time, "Sine.easeInOut");
-    this.camera.zoomTo(zoom, time, "Sine.easeInOut");
   }
 }
 
