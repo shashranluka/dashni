@@ -45,6 +45,8 @@ import knife from "../../assets/village-game/knife.svg?raw";
 import ladder from "../../assets/village-game/ladder.svg?raw";
 import log from "../../assets/village-game/log.svg?raw";
 import lowtower from "../../assets/village-game/lowtower.svg?raw";
+import lowwalls from "../../assets/village-game/lowwalls.svg?raw";
+import lowwhole from "../../assets/village-game/lowwhole.svg?raw";
 import milk from "../../assets/village-game/milk.svg?raw";
 import mountain from "../../assets/village-game/mountain.svg?raw";
 import oak from "../../assets/village-game/oak.svg?raw";
@@ -57,11 +59,15 @@ import site from "../../assets/village-game/site.svg?raw";
 import snow from "../../assets/village-game/snow.svg?raw";
 import sock from "../../assets/village-game/sock.svg?raw";
 import spoon from "../../assets/village-game/spoon.svg?raw";
+import sprucelog from "../../assets/village-game/sprucelog.svg?raw";
+import sprucestump from "../../assets/village-game/sprucestump.svg?raw";
 import stone from "../../assets/village-game/stone.svg?raw";
 import stump from "../../assets/village-game/stump.svg?raw";
 import table from "../../assets/village-game/table.svg?raw";
 import thorn from "../../assets/village-game/thorn.svg?raw";
 import tower from "../../assets/village-game/tower.svg?raw";
+import towerwalls from "../../assets/village-game/towerwalls.svg?raw";
+import towerwhole from "../../assets/village-game/towerwhole.svg?raw";
 import tree from "../../assets/village-game/tree.svg?raw";
 import trousers from "../../assets/village-game/trousers.svg?raw";
 import walls from "../../assets/village-game/walls.svg?raw";
@@ -126,6 +132,8 @@ export const ART = {
   ladder: toDataUrl(ladder),
   log: toDataUrl(log),
   lowtower: toDataUrl(lowtower),
+  lowwalls: toDataUrl(lowwalls),
+  lowwhole: toDataUrl(lowwhole),
   milk: toDataUrl(milk),
   mountain: toDataUrl(mountain),
   oak: toDataUrl(oak),
@@ -138,11 +146,15 @@ export const ART = {
   snow: toDataUrl(snow),
   sock: toDataUrl(sock),
   spoon: toDataUrl(spoon),
+  sprucelog: toDataUrl(sprucelog),
+  sprucestump: toDataUrl(sprucestump),
   stone: toDataUrl(stone),
   stump: toDataUrl(stump),
   table: toDataUrl(table),
   thorn: toDataUrl(thorn),
   tower: toDataUrl(tower),
+  towerwalls: toDataUrl(towerwalls),
+  towerwhole: toDataUrl(towerwhole),
   tree: toDataUrl(tree),
   trousers: toDataUrl(trousers),
   walls: toDataUrl(walls),

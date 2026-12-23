@@ -1,8 +1,12 @@
-// ამაზე მეტად კამერა უკან არ იწევს: ყველაფერი ძალიან დაპატარავდებოდა.
+// ამაზე მეტად კამერა უკან არ იწევს: ყველაფერი ძალიან დაპატარავდებოდა. ტელეფონზე ჩვეულებრივი
+// zoom ისედაც პატარაა და იქ LEAST_ZOOM აჩერებს.
 const MIN_ZOOM = 0.65;
+const LEAST_ZOOM = 0.5;
 // ამაზე დიდ ეკრანზე თამაში მხოლოდ გაშლილია. ზედმეტი ადგილი შუაზე იყოფა: ნახატიც
 // დიდდება და ხედიც ფართოვდება.
 const USUAL_SIZE = { width: 1200, height: 680 };
+// ტელეფონზე კამერა უკან იწევს, რომ კადრში რუკის სულ ცოტა ამდენი ერთეული ჩანდეს.
+const LEAST_SEEN = { width: 560, height: 450 };
 // უღელტეხილზე კამერა ამდენად იწევს უკან, რომ ხედი გაიშალოს და სიმაღლე იგრძნობოდეს.
 const SUMMIT_ZOOM = 0.72;
 // კამერა ფეხებს კი არა, ტანს უყურებს: ის ფეხებიდან ამდენით მაღლაა.
@@ -43,8 +47,9 @@ class FollowCamera {
     const height = camera.height / pixelRatio;
     const cover = Math.max(width / view.width, height / view.height);
     const growth = Math.min(width / USUAL_SIZE.width, height / USUAL_SIZE.height);
-    const usual = Math.max(Math.sqrt(growth), 1, cover);
-    return { usual, least: Math.max(usual * MIN_ZOOM, cover), cover };
+    const smallness = Math.min(width / LEAST_SEEN.width, height / LEAST_SEEN.height, 1);
+    const usual = Math.max(Math.sqrt(growth), smallness, cover);
+    return { usual, least: Math.max(usual * MIN_ZOOM, Math.min(usual, LEAST_ZOOM), cover), cover };
   }
 
   /** რამდენად შეიძლება დამხმარე პერსონაჟს დაშორდეს, რომ ორივე კადრში დარჩეს. */

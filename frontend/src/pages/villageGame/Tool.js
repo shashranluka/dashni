@@ -1,7 +1,7 @@
 import { BASELINE, IS_CALM } from "./sceneArt";
 
 // პერსონაჟის წერტილიდან: ზურგზე მოგდებული ხელსაწყო და ხელები, საიდანაც მას იქნევს.
-const BACK = { x: 15, y: -20 };
+const USUAL_BACK = { x: 15, y: -20 };
 const GRIP = { x: 12, y: -24 };
 // ტარის ბოლო ნახატში: იქიდან ბრუნავს. ცულიც და უროც ერთნაირადაა დახატული.
 const HANDLE = { x: 0.12, y: 0.85 };
@@ -13,9 +13,10 @@ const SHAKE_TIME = 60;
  * ცული ან ურო: პერსონაჟი პოულობს, ზურგზე მოგდებული დააქვს და საქმის ადგილას იქნევს.
  */
 class Tool {
-  constructor(scene, item) {
+  constructor(scene, item, back = USUAL_BACK) {
     this.scene = scene;
     this.item = item;
+    this.back = back;
     this.isCarried = false;
     // აღარ სჭირდება: სადაც საქმე დაამთავრა, იქ დარჩა.
     this.isDone = false;
@@ -106,6 +107,7 @@ class Tool {
   // კადრის ბოლოს: პერსონაჟი უკვე ახალ ადგილზეა.
   settle() {
     if (!this.isCarried || this.isSwinging) return;
+    const { back } = this;
     const { hero, horse } = this.scene;
     const isSide = hero.view.includes("side");
     const isBack = hero.view.endsWith("up");
@@ -113,7 +115,7 @@ class Tool {
     const isLeft = isSide ? !hero.sprite.flipX : isBack;
     this.item.picture
       .setVisible(!horse.isRidden)
-      .setPosition(hero.x + (isLeft ? -BACK.x : BACK.x), hero.y + BACK.y)
+      .setPosition(hero.x + (isLeft ? -back.x : back.x), hero.y + back.y)
       .setFlipX(isLeft)
       .setDepth(hero.y + (isBack ? 0.5 : -0.5));
   }

@@ -31,13 +31,17 @@ class Inscription {
   show(word, x, top) {
     if (word !== this.word) this.write(word);
 
+    const { worldView, zoom } = this.scene.cameras.main;
+    // კამერა შორსაც რომ იყოს, სიტყვა იმავე ზომის უნდა დარჩეს: თუშურ ასოებს წვრილი ნიშნები აქვს.
+    const scale = Math.max(this.scene.pixelRatio / zoom, 1);
+    const height = HEIGHT * scale;
     // რუკის კიდესთან და ვიწრო ეკრანზე დაფა ხილულ ნაწილს არ უნდა გასცდეს.
-    const { left, right, top: viewTop } = this.scene.cameras.main.worldView;
-    const halfWidth = this.text.width / 2 + PADDING + GAP;
+    const halfWidth = (this.text.width / 2 + PADDING) * scale + GAP;
     this.view
+      .setScale(scale)
       .setPosition(
-        Math.max(Math.min(x, right - halfWidth), left + halfWidth),
-        Math.max(top - GAP, viewTop + HEIGHT + GAP) - HEIGHT / 2,
+        Math.max(Math.min(x, worldView.right - halfWidth), worldView.left + halfWidth),
+        Math.max(top - GAP, worldView.top + height + GAP) - height / 2,
       )
       .setVisible(true);
   }
