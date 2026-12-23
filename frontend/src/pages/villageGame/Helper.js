@@ -1,4 +1,3 @@
-import { createPathField } from "./pathField";
 import { turnTo } from "./sheets";
 
 // დავალებები, რომლებსაც თავისით ასრულებს. მართვა ორივეს აჩერებს.
@@ -93,19 +92,13 @@ class Helper {
   search(stone) {
     this.start(SEARCH);
     this.stone = stone;
-    this.wayToStone = this.findWay(stone);
+    this.wayToStone = this.scene.findWay(stone);
   }
 
   start(task) {
     this.task = task;
     this.meeting = null;
     this.isWatched = true;
-  }
-
-  findWay(target) {
-    const { obstacles, place } = this.scene;
-    const bodies = obstacles.getChildren().map(({ body }) => body).filter(({ enable }) => enable);
-    return createPathField(place, bodies, target);
   }
 
   /** პერსონაჟი ქვასთან მივიდა ან სიტყვა უმისოდაც დაწერა. */
@@ -163,7 +156,7 @@ class Helper {
     const { meeting, item } = this;
     if (!meeting || gapBetween(meeting, { x, y }) > Math.max(gapBetween(item, meeting) / 3, MOVED)) {
       this.meeting = { x, y };
-      this.wayToMeeting = this.findWay({ x, y, body: FEET });
+      this.wayToMeeting = this.scene.findWay({ x, y, body: FEET });
     }
     const step = this.wayToMeeting(item, WAY_STEPS);
     return step ? { ...step, isPassing: true } : { x, y };
@@ -171,16 +164,11 @@ class Helper {
 
   // პერსონაჟის გვერდით, იმ მხარეს, საიდანაც მოდის. თუ იქ სახლი ან ხე დგას, მეორე მხარეს.
   besideHero() {
-    const { hero, place } = this.scene;
+    const { scene } = this;
+    const { hero } = scene;
     const near = this.item.x < hero.x ? -1 : 1;
     const spots = [near, -near].map((side) => ({ x: hero.x + side * this.description.sideDistance, y: hero.y + 2 }));
-    return spots.find((spot) => place.area.contains(spot) && this.isFree(spot)) ?? { x: hero.x, y: hero.y };
-  }
-
-  isFree({ x, y }) {
-    return !this.scene.obstacles
-      .getChildren()
-      .some(({ body }) => body.enable && x > body.left && x < body.right && y > body.top && y < body.bottom);
+    return spots.find((spot) => scene.isFree(spot)) ?? { x: hero.x, y: hero.y };
   }
 
   runTo(goal, delta) {

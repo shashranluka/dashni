@@ -1,5 +1,5 @@
 import { ART_SCALE, BASELINE } from "./sceneArt";
-import { framesOf, riderFrame, SHEETS, turnTo } from "./sheets";
+import { framesOf, LEGS_RAISED, riderFrame, riderLegsFrame, SHEETS, turnTo } from "./sheets";
 
 // სად ზის მხედარი ცხენის ფეხების წერტილიდან და ჭენებისას რამდენად იხრება.
 const SEATS = {
@@ -29,8 +29,11 @@ class HorseRide {
 
     this.horse = scene.add.sprite(0, 0, framesOf("horse"), 0);
     this.rider = scene.add.image(0, 0, framesOf(scene.hero.id), 0);
-    const layers = [this.rider, this.horse];
+    this.legs = scene.add.image(0, 0, framesOf(scene.hero.id), 0);
+    const layers = [this.rider, this.horse, this.legs];
     layers.forEach((picture) => picture.setOrigin(0.5, BASELINE).setScale(1 / ART_SCALE));
+    // მხედართან ერთი და იგივე წერტილი აქვს, რომ ქანაობისას ერთად იხრებოდნენ.
+    this.legs.setOrigin(0.5, BASELINE - LEGS_RAISED / SHEETS[scene.hero.id].height);
     this.view = scene.add.container(0, 0, layers).setVisible(false);
   }
 
@@ -95,17 +98,16 @@ class HorseRide {
 
   // მხედარს ცხენის ხედის მიხედვით სვამს.
   seatRider({ bounce, sway }) {
-    const { horse, rider, turn, view } = this;
+    const { horse, legs, rider, turn, view } = this;
     const { x, y, isOnTop } = SEATS[turn];
 
-    rider
-      .setFrame(riderFrame(turn))
-      .setPosition(x, y + bounce)
-      .setAngle(sway);
-    // ცხენის წინ დახატულ მხედარს ფეხები აღარ უჩანს: ისინი ცხენის გვერდებზეა.
+    rider.setFrame(riderFrame(turn));
+    legs.setFrame(riderLegsFrame(turn));
+    [rider, legs].forEach((picture) => picture.setPosition(x, y + bounce).setAngle(sway));
+    // ცხენის წინ დახატულ მხედარს მდგომის ფეხები არ უნდა უჩანდეს.
     if (isOnTop) rider.setCrop(0, 0, rider.width, this.scene.hero.description.coatHeight * ART_SCALE);
     else rider.setCrop();
-    view.bringToTop(isOnTop ? rider : horse);
+    (isOnTop ? [horse, legs, rider] : [rider, horse, legs]).forEach((picture) => view.bringToTop(picture));
   }
 }
 

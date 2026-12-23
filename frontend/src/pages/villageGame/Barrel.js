@@ -1,8 +1,5 @@
+import { holdInArms } from "./holdInArms";
 import { IS_CALM } from "./sceneArt";
-
-// სად უჭირავს პერსონაჟს და სად კიდია ცხენზე: ფეხების წერტილიდან, მარჯვნივ მიმავალს.
-const ARMS = { x: 14, y: -17 };
-const SADDLE = { x: -34, y: -46 };
 
 // სად დგას პერსონაჟი მოწველისას: ძროხის წერტილიდან.
 const MILKER = { x: -66, y: 26 };
@@ -14,53 +11,62 @@ const LABEL_DROP = 40;
 
 /**
  * Barrel
- * კასრი, რომელსაც სახელი უკვე აწერია: დევს, პერსონაჟს მიაქვს, ძროხასთან კი რძით ივსება
- * და იქვე რჩება.
+ * კასრი: დევს, პერსონაჟს მიაქვს, ძროხასთან რძით ივსება და ფარდულში ისევ იცლება. ცარიელი და
+ * სავსე ორი სხვადასხვა საგანია, თავისი სიტყვებით; item ისაა, რომელიც ახლა ჩანს.
  */
 class Barrel {
-  constructor(scene, item) {
+  constructor(scene, empty, full) {
     this.scene = scene;
-    this.item = item;
+    this.empty = empty;
+    this.full = full;
+    this.item = empty;
     this.isCarried = false;
-    this.isLying = true;
+    this.isFilling = false;
+    this.isUsed = false;
+  }
+
+  /** შეუძლია თუ არა პერსონაჟს მისი აღება. */
+  canTake(id) {
+    return this.item.id === id && !this.isCarried && !this.isFilling && !this.isUsed;
+  }
+
+  carries(id) {
+    return this.item.id === id && this.isCarried;
   }
 
   take() {
     this.isCarried = true;
-    this.isLying = false;
     this.item.obstacle.body.enable = false;
-    this.item.label.setVisible(false);
+    [this.empty, this.full].forEach(({ label }) => label.setVisible(false));
   }
 
   // კადრის ბოლოს: პერსონაჟი უკვე ახალ ადგილზეა.
   update() {
-    if (!this.isCarried) return;
-    const { hero, horse } = this.scene;
-    const isRiding = Boolean(horse?.isRidden);
-    const { x, y } = isRiding ? SADDLE : ARMS;
-    const isFlipped = isRiding ? horse.view.scaleX < 0 : hero.sprite.flipX;
-    // პირდაპირ ან ზურგით მდგომს კასრი შუაში უჭირავს.
-    const side = isRiding || hero.view.includes("side") ? 1 : 0;
-    // ზურგიდან კასრს ტანი ფარავს.
-    const isBehind = !isRiding && hero.view.endsWith("up");
-    this.item.picture.setPosition(hero.x + (isFlipped ? -x : x) * side, hero.y + y).setDepth(hero.y + (isBehind ? -0.5 : 0.5));
+    if (this.isCarried) holdInArms(this.scene, this.item);
   }
 
   /**
    * @param {object} cow
-   * @param {{ x: number, y: number }} spot - სად დაიდგას კასრი
    * @param {() => void} onFull
    */
-  milk(cow, spot, onFull) {
-    const { scene, item } = this;
+  milk(cow, onFull) {
+    const { scene, empty, full: spot } = this;
     this.isCarried = false;
-    scene.moveItem(item, spot);
-    item.label.setY(spot.y + LABEL_DROP).setVisible(true);
+    this.isFilling = true;
+    scene.moveItem(empty, spot);
+    empty.label.setY(spot.y + LABEL_DROP).setVisible(true);
     scene.hero.place({ x: cow.x + MILKER.x, y: cow.y + MILKER.y });
     scene.hero.view = "side";
 
-    if (IS_CALM) {
+    // ცარიელი კასრის ნაცვლად იმავე ადგილას სავსე ჩანს.
+    const fill = () => {
+      empty.picture.setVisible(false);
+      this.item = this.full;
+      this.isFilling = false;
       onFull();
+    };
+    if (IS_CALM) {
+      fill();
       return;
     }
     const { top, length, time, repeat } = STREAM;
@@ -80,10 +86,22 @@ class Barrel {
         onComplete: () => {
           stream.destroy();
           // მეორე ჭავლი ბოლოს წყდება.
-          if (index === STREAMS.length - 1) onFull();
+          if (index === STREAMS.length - 1) fill();
         },
       });
     });
+  }
+
+  /** რძე სადღვებში ისხმება, ცარიელი კასრი კი spot-ზე რჩება. */
+  pour(spot) {
+    const { scene, empty, full } = this;
+    this.isCarried = false;
+    this.isUsed = true;
+    this.item = empty;
+    full.picture.setVisible(false);
+    scene.moveItem(empty, spot);
+    empty.picture.setVisible(true);
+    empty.label.setVisible(true);
   }
 }
 

@@ -16,6 +16,9 @@ const createRegion = (region) => {
     ...region,
     items,
     doors: region.places.flatMap((place) => place.doors),
+    jobs: region.places.flatMap(({ jobs = [] }) => jobs),
+    // რა უნდა დასრულდეს სიტყვების გარდა, რომ თამაში დამთავრდეს.
+    chores: region.places.flatMap(({ chores = [] }) => chores),
     // სიტყვის დასაწერი ღილაკები. ყველა საგანთან ერთი და იგივე ნაკრებია, რომ
     // ღილაკებმა სწორი სიტყვა არ გასცეს.
     letters: [...letters].sort((a, b) => a.localeCompare(b, "ka")),
