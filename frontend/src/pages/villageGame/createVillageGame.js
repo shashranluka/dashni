@@ -9,7 +9,8 @@ const MAX_PIXEL_RATIO = 2;
 const FPS_LIMIT = 62;
 
 // ელემენტის ზომის ცვლილებას ResizeObserver ზუსტად გვატყობინებს. iOS 12-ის Safari-ს ის არ
-// აქვს და იქ ფანჯრის ზომას ვუსმენთ: თამაშის ზომა ისედაც ფანჯრის ზომიდან გამოდის.
+// აქვს და იქ ფანჯრის ზომას ვუსმენთ. მთელ ეკრანზე გაშლისას ფანჯარა არ იცვლება, ამიტომ
+// React მაშინ fitSize-ს თვითონ იძახებს.
 const watchSize = (element, onChange) => {
   if (window.ResizeObserver) {
     const observer = new ResizeObserver(onChange);
@@ -61,13 +62,15 @@ export const createVillageGame = (parent, region, callbacks) => {
     scene: scenes,
   });
 
-  const stopWatchingSize = watchSize(parent, () => {
+  const fitSize = () => {
     const { width, height } = measure();
     if (!game.isBooted || !width || !height) return;
     if (width !== game.scale.width || height !== game.scale.height) game.scale.resize(width, height);
-  });
+  };
+  const stopWatchingSize = watchSize(parent, fitSize);
 
   return {
+    fitSize,
     setStick: (direction) => active.setStick(direction),
     setHelperStick: (direction) => active.setHelperStick(direction),
     setHelper: (id) => active.setHelper(id),

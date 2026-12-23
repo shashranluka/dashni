@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { createVillageGame } from "./createVillageGame";
 import ActionButton from "./ActionButton";
 import Controls from "./Controls";
+import FullButton from "./FullButton";
 import HelperChoice from "./HelperChoice";
 import { HELPERS, SWITCH_KEY } from "./helpers";
 import MapButton from "./MapButton";
 import MapDialog from "./MapDialog";
 import { MAP_KEY } from "./mapKey";
 import Stick from "./Stick";
+import { FULL_KEY } from "./useFullScreen";
 import WriteDialog from "./WriteDialog";
 
 const playSound = (name) => {
@@ -20,7 +22,7 @@ const playSound = (name) => {
  * ერთი თამაში არჩეულ მხარეში, თავიდან ბოლომდე. ახალი თამაშისთვის კომპონენტი
  * თავიდან იქმნება, ამიტომ აქ არაფრის უკან დაბრუნება არ სჭირდება.
  */
-function GameRound({ region, onPlayAgain, onLeave }) {
+function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
   const { hero, items, doors, places } = region;
   const stageRef = useRef(null);
   const gameRef = useRef(null);
@@ -70,8 +72,11 @@ function GameRound({ region, onPlayAgain, onLeave }) {
     };
   }, [region]);
 
+  useEffect(() => gameRef.current?.fitSize(), [isFull]);
+
   const isFinished = found.length === items.length && !question;
-  const isPlaying = status === "ready" && !question && !mapSpots && !isFinished;
+  const hasDialog = Boolean(question || mapSpots || isFinished);
+  const isPlaying = status === "ready" && !hasDialog;
   // სახლში დამხმარე არ შედის.
   const helpers = HELPERS.filter(({ id }) => found.includes(id) && place.items.some((item) => item.id === id));
   const helper = helpers.find(({ id }) => id === helperId) ?? null;
@@ -153,6 +158,8 @@ function GameRound({ region, onPlayAgain, onLeave }) {
       [HELPERS[0].action.code]: helperAction?.onClick,
       [SWITCH_KEY.code]: handleSwitchHelper,
       [MAP_KEY.code]: handleOpenMap,
+      [FULL_KEY.code]: onToggleFull,
+      ...(isFull && { Escape: onToggleFull }),
     };
     const handleKeyDown = (e) => {
       const hasModifier = e.ctrlKey || e.metaKey || e.altKey;
@@ -237,8 +244,21 @@ function GameRound({ region, onPlayAgain, onLeave }) {
               <HelperChoice helpers={helpers} activeId={helperId} onChoose={handleChooseHelper} />
             )}
             {helperAction && <ActionButton character={helper} {...helperAction} />}
-            <MapButton onClick={handleOpenMap} />
           </>
+        )}
+
+        {!hasDialog && (
+          <div className="village-game__tools">
+            {/* სათაური და ანგარიში მთელ ეკრანზე გაშლილ თამაშს უკან რჩება. */}
+            {isFull && (
+              <p className="village-game__tally">
+                <span>წაწერილია: </span>
+                {found.length}/{items.length}
+              </p>
+            )}
+            {isPlaying && <MapButton onClick={handleOpenMap} />}
+            <FullButton isFull={isFull} onClick={onToggleFull} />
+          </div>
         )}
 
         {mapSpots && (
