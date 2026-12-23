@@ -9,6 +9,8 @@ const MAX_SPEED = 480;
 // ამაზე შორიდან პერსონაჟთან გზით მოდის და ხეებს, ქვებსა და მდინარეს უვლის. ახლოს უკვე
 // პირდაპირ მიდის.
 const NEAR = 180;
+// ამაზე ნაკლები გადაადგილების გამო გზას თავიდან არ ითვლის.
+const MOVED = 20;
 // რამდენი უჯრით წინ იყურება, როცა გზას მიჰყვება, და რამდენით უსწრებს პერსონაჟს, როცა
 // გზას თვითონ აჩვენებს.
 const WAY_STEPS = 7;
@@ -125,7 +127,7 @@ class Helper {
     }
 
     const goal = this.goal();
-    const hasArrived = gapBetween(this.item, hero) <= NEAR && gapBetween(this.item, goal) < (hero.isWalking ? ARRIVED : STOP_AT);
+    const hasArrived = !goal.isPassing && gapBetween(this.item, goal) < (hero.isWalking ? ARRIVED : STOP_AT);
     if (this.task === COME && hasArrived) this.task = null;
     this.runTo(goal, delta);
     if (hero.isWalking && !this.task) this.isWatched = false;
@@ -144,19 +146,27 @@ class Helper {
   goal() {
     const { hero } = this.scene;
     if (!this.task) return this.item;
-    if (gapBetween(this.item, hero) > NEAR) return this.stepToHero();
+    if (!this.isNearHero()) return this.stepToHero();
     return (this.task === SEARCH && this.wayToStone(hero, LEAD_STEPS)) || this.besideHero();
   }
 
-  // გზა იქამდეა გამოთვლილი, სადაც პერსონაჟი დაძახებისას იდგა. თუ მანამდე წავიდა, იქიდან
-  // ახალი გზა ითვლება: ყოველ კადრზე თავიდან გამოთვლა ძველ მოწყობილობას გაუჭირდებოდა.
+  // ახლოს ყოფნა არ კმარა: უღელტეხილზე მათ შორის შეიძლება კლდე იყოს.
+  isNearHero() {
+    const { hero, place } = this.scene;
+    return gapBetween(this.item, hero) <= NEAR && place.area.isOpen(this.item, hero);
+  }
+
+  // გზა იქამდეა გამოთვლილი, სადაც პერსონაჟი მაშინ იდგა. ყოველ კადრზე თავიდან გამოთვლა ძველ
+  // მოწყობილობას გაუჭირდებოდა, ამიტომ შორიდან ძველ გზასაც მიჰყვება, ახლოს კი ახალს ითვლის.
   stepToHero() {
     const { x, y } = this.scene.hero;
-    if (!this.meeting || gapBetween(this.item, this.meeting) < NEAR / 2) {
+    const { meeting, item } = this;
+    if (!meeting || gapBetween(meeting, { x, y }) > Math.max(gapBetween(item, meeting) / 3, MOVED)) {
       this.meeting = { x, y };
       this.wayToMeeting = this.findWay({ x, y, body: FEET });
     }
-    return this.wayToMeeting(this.item, WAY_STEPS) ?? { x, y };
+    const step = this.wayToMeeting(item, WAY_STEPS);
+    return step ? { ...step, isPassing: true } : { x, y };
   }
 
   // პერსონაჟის გვერდით, იმ მხარეს, საიდანაც მოდის. თუ იქ სახლი ან ხე დგას, მეორე მხარეს.
@@ -178,11 +188,12 @@ class Helper {
     const dx = goal.x - item.x;
     const dy = goal.y - item.y;
     const distance = Math.hypot(dx, dy);
-    if (distance > RUN_FROM) this.isRunning = true;
     if (distance < STOP_AT) this.isRunning = false;
+    if (distance > RUN_FROM || goal.isPassing) this.isRunning = true;
 
-    // რაც უფრო ჩამორჩა, მით უფრო სწრაფად გარბის.
-    const pull = this.isRunning ? Math.min(distance * 5, MAX_SPEED) / distance : 0;
+    // რაც უფრო ჩამორჩა, მით უფრო სწრაფად გარბის. გზაში შემდეგ წერტილთან არ ანელებს.
+    const speed = goal.isPassing ? MAX_SPEED : Math.min(distance * 5, MAX_SPEED);
+    const pull = this.isRunning && distance > 0 ? speed / distance : 0;
     const ease = Math.min(delta / EASE_TIME, 1);
     velocity.x += (dx * pull - velocity.x) * ease;
     velocity.y += (dy * pull - velocity.y) * ease;

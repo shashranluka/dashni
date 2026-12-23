@@ -14,11 +14,12 @@ const NEIGHBOURS = [
  *
  * @param {object} place
  * @param {{ width: number, height: number }} place.size
- * @param {{ contains: (spot: { x: number, y: number }) => boolean }} place.area - სავალი ადგილი
+ * @param {ReturnType<typeof import("./area").createArea>} place.area - სავალი ადგილი
  * @param {{ x: number, y: number, width: number, height: number }[]} obstacles - x, y ზედა მარცხენა კუთხეა
  * @param {{ x: number, y: number, body: { width: number, height: number } }} target
  * @returns {(from: { x: number, y: number }, steps: number) => { x: number, y: number } | null}
- *   წერტილი გზაზე steps უჯრით წინ; null, თუ იქიდან მიზნამდე გზა არ არის
+ *   წერტილი გზაზე არა უმეტეს steps უჯრით წინ, რომლამდეც პირდაპირ გაივლის; null, თუ იქიდან
+ *   მიზნამდე გზა არ არის
  */
 export const createPathField = ({ size, area }, obstacles, target) => {
   const columns = Math.ceil(size.width / CELL);
@@ -73,11 +74,18 @@ export const createPathField = ({ size, area }, obstacles, target) => {
   return ({ x, y }, steps) => {
     const column = Math.min(Math.round(x / CELL), columns - 1);
     const start = Math.min(Math.round(y / CELL), rows - 1) * columns + column;
-    // დაბრკოლებაზე მიკრული პერსონაჟი შეიძლება დაკავებულ უჯრაში მოხვდეს: მაშინ მეზობლიდან ვიწყებთ.
-    let cell = closest([start]) ?? closest(neighboursOf(start).flatMap(neighboursOf));
+    const isOpen = (cell) => area.isOpen({ x, y }, spotOf(cell));
+    // დაბრკოლებაზე ან ნაპირზე მიკრული შეიძლება დაკავებულ უჯრაში მოხვდეს: მაშინ მეზობლიდან ვიწყებთ,
+    // ოღონდ არა მდინარის გაღმიდან.
+    const around = () => neighboursOf(start).flatMap(neighboursOf);
+    let cell = closest([start]) ?? closest(around().filter(isOpen)) ?? closest(around());
     if (cell === undefined) return null;
 
-    for (let step = 0; step < steps && distance[cell] > 0; step += 1) cell = closest(neighboursOf(cell));
+    for (let step = 0; step < steps && distance[cell] > 0; step += 1) {
+      const next = closest(neighboursOf(cell));
+      if (step > 0 && !isOpen(next)) break;
+      cell = next;
+    }
     return spotOf(cell);
   };
 };

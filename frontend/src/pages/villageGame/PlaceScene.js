@@ -8,7 +8,7 @@ import HorseRide from "./HorseRide";
 import Inscription from "./Inscription";
 import { ART, groundPart, SHEET_ART } from "./villageArt";
 import { pickStoneSpots } from "./regions";
-import { ART_SCALE, BASELINE, FONT, IS_CALM, LABEL_DEPTH } from "./sceneArt";
+import { ART_SCALE, BASELINE, CLOUD_DEPTH, FONT, IS_CALM, LABEL_DEPTH } from "./sceneArt";
 import { createMoves, framesOf, SHEETS } from "./sheets";
 import Steering from "./Steering";
 
@@ -94,7 +94,7 @@ class PlaceScene extends Phaser.Scene {
     this.horse = horse ? new HorseRide(this, horse) : null;
 
     this.physics.world.setBounds(0, 0, size.width, size.height);
-    this.camera = new FollowCamera(this.cameras.main, this.hero, view, this.pixelRatio);
+    this.camera = new FollowCamera(this.cameras.main, this.hero, this.place, this.pixelRatio);
 
     // POST_UPDATE-ზე პერსონაჟი უკვე ახალ ადგილზეა.
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, () => {
@@ -124,7 +124,15 @@ class PlaceScene extends Phaser.Scene {
 
   addThing(image, thing) {
     if (thing.body) this.addObstacle(thing);
-    this.addPicture(image, thing);
+    const picture = this.addPicture(image, thing);
+    if (thing.drift) this.drift(picture, thing);
+  }
+
+  // ღრუბელი ყველაფერს ზემოდან უვლის და ნელა მიდი-მოდის.
+  drift(cloud, { x, drift }) {
+    cloud.setDepth(CLOUD_DEPTH).setAlpha(0.8);
+    if (IS_CALM) return;
+    this.tweens.add({ targets: cloud, x: x + drift, duration: drift * 150, ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
   }
 
   addSign({ text, x, y }) {

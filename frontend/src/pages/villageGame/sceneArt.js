@@ -12,3 +12,6 @@ export const FONT = '"ICL Symbol", sans-serif';
 
 // წარწერები და ნიშნები ყოველთვის ყველაფრის ზემოთ ჩანს.
 export const LABEL_DEPTH = 10000;
+
+// ღრუბლები საგნებისა და პერსონაჟის ზემოთაა, წარწერების ქვემოთ.
+export const CLOUD_DEPTH = 9000;

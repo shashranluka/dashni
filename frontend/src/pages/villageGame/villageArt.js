@@ -14,6 +14,7 @@ import bridge from "../../assets/village-game/bridge.svg?raw";
 import brokenbridge from "../../assets/village-game/brokenbridge.svg?raw";
 import cauldron from "../../assets/village-game/cauldron.svg?raw";
 import cheese from "../../assets/village-game/cheese.svg?raw";
+import cloud from "../../assets/village-game/cloud.svg?raw";
 import cow from "../../assets/village-game/cow.svg?raw";
 import dog from "../../assets/village-game/dog.svg?raw";
 import egg from "../../assets/village-game/egg.svg?raw";
@@ -33,7 +34,6 @@ import milk from "../../assets/village-game/milk.svg?raw";
 import mountain from "../../assets/village-game/mountain.svg?raw";
 import ridge from "../../assets/village-game/ridge.svg?raw";
 import rock from "../../assets/village-game/rock.svg?raw";
-import rockfall from "../../assets/village-game/rockfall.svg?raw";
 import sheep from "../../assets/village-game/sheep.svg?raw";
 import shoe from "../../assets/village-game/shoe.svg?raw";
 import sieve from "../../assets/village-game/sieve.svg?raw";
@@ -78,6 +78,7 @@ export const ART = {
   brokenbridge: toDataUrl(brokenbridge),
   cauldron: toDataUrl(cauldron),
   cheese: toDataUrl(cheese),
+  cloud: toDataUrl(cloud),
   cow: firstFrame("cow", cow),
   dog: firstFrame("dog", dog),
   egg: toDataUrl(egg),
@@ -94,7 +95,6 @@ export const ART = {
   mountain: toDataUrl(mountain),
   ridge: toDataUrl(ridge),
   rock: toDataUrl(rock),
-  rockfall: toDataUrl(rockfall),
   sheep: firstFrame("sheep", sheep),
   shoe: toDataUrl(shoe),
   sieve: toDataUrl(sieve),
