@@ -1,3 +1,8 @@
+// პირდაპირ ხაზს ამ ნაბიჯებით ვამოწმებთ. SLACK იმისთვისაა, რომ ზუსტად ნაპირზე გავლებული ხაზიც
+// გასავლელად ჩაითვალოს.
+const CHECK_STEP = 10;
+const SLACK = 1;
+
 /**
  * createArea
  * სავალი ადგილი: მრავალკუთხედები, რომელთა გარეთ პერსონაჟი ვერ გადის. დაბრკოლებები
@@ -30,7 +35,20 @@ export const createArea = (...parts) => {
     return allEdges.map((edge) => closestOnEdge({ x, y }, edge)).reduce((best, spot) => (distance(spot) < distance(best) ? spot : best));
   };
 
-  return { contains, keep };
+  /** from-იდან to-მდე პირდაპირ გაივლის: შუაში მდინარე ან კლდე არ არის. */
+  const isOpen = (from, to) => {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const count = Math.ceil(Math.hypot(dx, dy) / CHECK_STEP);
+    for (let i = 1; i < count; i += 1) {
+      const spot = { x: from.x + (dx * i) / count, y: from.y + (dy * i) / count };
+      const kept = keep(spot);
+      if (Math.hypot(kept.x - spot.x, kept.y - spot.y) > SLACK) return false;
+    }
+    return true;
+  };
+
+  return { contains, keep, isOpen };
 };
 
 /**
