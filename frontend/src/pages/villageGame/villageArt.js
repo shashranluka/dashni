@@ -5,9 +5,13 @@
 // თორემ btoa შეცდომას მოგვცემს.
 import apple from "../../assets/village-game/apple.svg?raw";
 import appletree from "../../assets/village-game/appletree.svg?raw";
+import axe from "../../assets/village-game/axe.svg?raw";
+import barn from "../../assets/village-game/barn.svg?raw";
 import barrel from "../../assets/village-game/barrel.svg?raw";
 import bear from "../../assets/village-game/bear.svg?raw";
+import beech from "../../assets/village-game/beech.svg?raw";
 import bird from "../../assets/village-game/bird.svg?raw";
+import block from "../../assets/village-game/block.svg?raw";
 import book from "../../assets/village-game/book.svg?raw";
 import boy from "../../assets/village-game/boy.svg?raw";
 import bridge from "../../assets/village-game/bridge.svg?raw";
@@ -15,14 +19,23 @@ import brokenbridge from "../../assets/village-game/brokenbridge.svg?raw";
 import cauldron from "../../assets/village-game/cauldron.svg?raw";
 import cheese from "../../assets/village-game/cheese.svg?raw";
 import cloud from "../../assets/village-game/cloud.svg?raw";
+import cottage from "../../assets/village-game/cottage.svg?raw";
 import cow from "../../assets/village-game/cow.svg?raw";
+import curd from "../../assets/village-game/curd.svg?raw";
+import dairy from "../../assets/village-game/dairy.svg?raw";
 import dog from "../../assets/village-game/dog.svg?raw";
 import egg from "../../assets/village-game/egg.svg?raw";
 import fire from "../../assets/village-game/fire.svg?raw";
+import fold from "../../assets/village-game/fold.svg?raw";
+import foldclosed from "../../assets/village-game/foldclosed.svg?raw";
+import foldopen from "../../assets/village-game/foldopen.svg?raw";
+import footing from "../../assets/village-game/footing.svg?raw";
+import ghee from "../../assets/village-game/ghee.svg?raw";
 import girl from "../../assets/village-game/girl.svg?raw";
 import glass from "../../assets/village-game/glass.svg?raw";
 import goat from "../../assets/village-game/goat.svg?raw";
 import ground from "../../assets/village-game/ground.svg?raw";
+import hammer from "../../assets/village-game/hammer.svg?raw";
 import hat from "../../assets/village-game/hat.svg?raw";
 import horse from "../../assets/village-game/horse.svg?raw";
 import house from "../../assets/village-game/house.svg?raw";
@@ -30,21 +43,28 @@ import hut from "../../assets/village-game/hut.svg?raw";
 import khinkali from "../../assets/village-game/khinkali.svg?raw";
 import knife from "../../assets/village-game/knife.svg?raw";
 import ladder from "../../assets/village-game/ladder.svg?raw";
+import log from "../../assets/village-game/log.svg?raw";
+import lowtower from "../../assets/village-game/lowtower.svg?raw";
 import milk from "../../assets/village-game/milk.svg?raw";
 import mountain from "../../assets/village-game/mountain.svg?raw";
+import oak from "../../assets/village-game/oak.svg?raw";
 import ridge from "../../assets/village-game/ridge.svg?raw";
 import rock from "../../assets/village-game/rock.svg?raw";
 import sheep from "../../assets/village-game/sheep.svg?raw";
 import shoe from "../../assets/village-game/shoe.svg?raw";
 import sieve from "../../assets/village-game/sieve.svg?raw";
+import site from "../../assets/village-game/site.svg?raw";
 import snow from "../../assets/village-game/snow.svg?raw";
 import sock from "../../assets/village-game/sock.svg?raw";
 import spoon from "../../assets/village-game/spoon.svg?raw";
 import stone from "../../assets/village-game/stone.svg?raw";
+import stump from "../../assets/village-game/stump.svg?raw";
 import table from "../../assets/village-game/table.svg?raw";
+import thorn from "../../assets/village-game/thorn.svg?raw";
 import tower from "../../assets/village-game/tower.svg?raw";
 import tree from "../../assets/village-game/tree.svg?raw";
 import trousers from "../../assets/village-game/trousers.svg?raw";
+import walls from "../../assets/village-game/walls.svg?raw";
 import wolf from "../../assets/village-game/wolf.svg?raw";
 import { SHEETS } from "./sheets";
 
@@ -70,42 +90,62 @@ export const groundPart = ({ ground: name, view }) => cropped(GROUNDS[name], vie
 export const ART = {
   apple: toDataUrl(apple),
   appletree: toDataUrl(appletree),
+  axe: toDataUrl(axe),
+  barn: toDataUrl(barn),
   barrel: toDataUrl(barrel),
   bear: firstFrame("bear", bear),
+  beech: toDataUrl(beech),
   bird: firstFrame("bird", bird),
+  block: toDataUrl(block),
   book: toDataUrl(book),
   bridge: toDataUrl(bridge),
   brokenbridge: toDataUrl(brokenbridge),
   cauldron: toDataUrl(cauldron),
   cheese: toDataUrl(cheese),
   cloud: toDataUrl(cloud),
+  cottage: toDataUrl(cottage),
   cow: firstFrame("cow", cow),
+  curd: toDataUrl(curd),
+  dairy: toDataUrl(dairy),
   dog: firstFrame("dog", dog),
   egg: toDataUrl(egg),
   fire: toDataUrl(fire),
+  fold: toDataUrl(fold),
+  foldclosed: toDataUrl(foldclosed),
+  foldopen: toDataUrl(foldopen),
+  footing: toDataUrl(footing),
+  ghee: toDataUrl(ghee),
   glass: toDataUrl(glass),
   goat: firstFrame("goat", goat),
+  hammer: toDataUrl(hammer),
   hat: toDataUrl(hat),
   horse: firstFrame("horse", horse),
   hut: toDataUrl(hut),
   khinkali: toDataUrl(khinkali),
   knife: toDataUrl(knife),
   ladder: toDataUrl(ladder),
+  log: toDataUrl(log),
+  lowtower: toDataUrl(lowtower),
   milk: toDataUrl(milk),
   mountain: toDataUrl(mountain),
+  oak: toDataUrl(oak),
   ridge: toDataUrl(ridge),
   rock: toDataUrl(rock),
   sheep: firstFrame("sheep", sheep),
   shoe: toDataUrl(shoe),
   sieve: toDataUrl(sieve),
+  site: toDataUrl(site),
   snow: toDataUrl(snow),
   sock: toDataUrl(sock),
   spoon: toDataUrl(spoon),
   stone: toDataUrl(stone),
+  stump: toDataUrl(stump),
   table: toDataUrl(table),
+  thorn: toDataUrl(thorn),
   tower: toDataUrl(tower),
   tree: toDataUrl(tree),
   trousers: toDataUrl(trousers),
+  walls: toDataUrl(walls),
   wolf: firstFrame("wolf", wolf),
 };
 

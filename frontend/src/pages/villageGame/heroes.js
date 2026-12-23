@@ -7,7 +7,7 @@ const CONTROLS = {
   action: { code: "Enter", label: "Enter" },
 };
 
-// id მათი ნახატის სახელიცაა. coatHeight: ნახატის სიმაღლე კაბის ან ჩოხის ბოლომდე,
-// რადგან ცხენზე ფეხები აღარ ჩანს.
+// id მათი ნახატის სახელიცაა. coatHeight: ნახატის სიმაღლე კაბის ან ჩოხის ბოლომდე: ცხენზე
+// მჯდომს მხოლოდ ეს ნაწილი უჩანს, ფეხები კი ცალკე ეხატება.
 export const GIRL = { id: "girl", name: "გოგო", color: "#d8263c", coatHeight: 72, ...CONTROLS };
 export const BOY = { id: "boy", name: "ბიჭი", color: "#2466c9", coatHeight: 67, ...CONTROLS };

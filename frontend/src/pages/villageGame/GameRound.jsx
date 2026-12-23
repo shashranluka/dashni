@@ -23,7 +23,7 @@ const playSound = (name) => {
  * თავიდან იქმნება, ამიტომ აქ არაფრის უკან დაბრუნება არ სჭირდება.
  */
 function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
-  const { hero, items, doors, places } = region;
+  const { hero, items, doors, jobs, chores, places } = region;
   const stageRef = useRef(null);
   const gameRef = useRef(null);
   const [status, setStatus] = useState("loading");
@@ -40,6 +40,7 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
   const [way, setWay] = useState("pick");
   const [found, setFound] = useState([]);
   const [missed, setMissed] = useState([]);
+  const [finishedJobs, setFinishedJobs] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,6 +57,7 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
           onError: () => setStatus("error"),
           onRead: (id) => setRead((prev) => (prev.includes(id) ? prev : [...prev, id])),
           onNear: setNearId,
+          onFinish: (job) => setFinishedJobs((prev) => [...prev, job]),
           onRide: setIsRiding,
         });
       } catch (error) {
@@ -74,7 +76,7 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
 
   useEffect(() => gameRef.current?.fitSize(), [isFull]);
 
-  const isFinished = found.length === items.length && !question;
+  const isFinished = found.length === items.length && chores.every((job) => finishedJobs.includes(job)) && !question;
   const hasDialog = Boolean(question || mapSpots || isFinished);
   const isPlaying = status === "ready" && !hasDialog;
   // სახლში დამხმარე არ შედის.
@@ -108,6 +110,11 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
     gameRef.current.setHelper(id);
   };
 
+  // შედეგის ფანჯრის უკან თამაში აღარ გრძელდება.
+  useEffect(() => {
+    if (isFinished) gameRef.current.pause();
+  }, [isFinished]);
+
   const nearItem = items.find(({ id }) => id === nearId);
   const isUnnamed = Boolean(nearItem) && !found.includes(nearId);
 
@@ -123,7 +130,8 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
         onClick: () => handleWrite(nearItem),
       };
     }
-    if (nearItem?.action) return { label: nearItem.action, onClick: () => gameRef.current.act(nearId) };
+    const { action: label } = nearItem ?? jobs.find(({ id }) => id === nearId) ?? {};
+    if (label) return { label, onClick: () => gameRef.current.act(nearId) };
     if (isRiding) return { label: "ჩამოდი", description: "ჩამოდი ცხენიდან", onClick: () => gameRef.current.dismount() };
     return null;
   };
@@ -190,8 +198,7 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
 
   const handleClose = () => {
     setQuestion(null);
-    // ბოლო სიტყვის შემდეგ თამაში გაჩერებული რჩება: შედეგის ფანჯარა ჩანს.
-    if (found.length < items.length) gameRef.current.resume();
+    gameRef.current.resume();
   };
 
   const handleLeave = () => {

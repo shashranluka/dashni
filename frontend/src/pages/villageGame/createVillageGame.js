@@ -33,6 +33,7 @@ const watchSize = (element, onChange) => {
  * @param {(id: string) => void} callbacks.onRead - პერსონაჟი მივიდა ქვასთან და სიტყვა წაიკითხა
  * @param {(id: string | null) => void} callbacks.onNear - რომელ საგანთან ან კართან დგას პერსონაჟი;
  *   null, თუ არცერთთან
+ * @param {(job: string) => void} callbacks.onFinish - საქმე დასრულდა, მაგალითად herding, ცხვრების შერეკვა
  * @param {(isRidden: boolean) => void} callbacks.onRide - პერსონაჟი ცხენზე შეჯდა ან ჩამოვიდა
  * @param {() => void} callbacks.onError
  */

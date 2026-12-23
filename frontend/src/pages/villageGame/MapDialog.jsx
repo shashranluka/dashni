@@ -97,6 +97,12 @@ function PlaceMap({ place, hero, spots, readIds, foundIds }) {
         </g>
       ))}
 
+      {spots.jobs.map(({ id, image, x, y }) => (
+        <g key={id} transform={`translate(${x} ${y - ITEM_LIFT}) ${scale}`}>
+          <image href={ART[image]} x={-ITEM_SIZE / 2} y={-ITEM_SIZE / 2} width={ITEM_SIZE} height={ITEM_SIZE} />
+        </g>
+      ))}
+
       {spots.items.map(({ id, x, y }) => (
         <g key={id} transform={`translate(${x} ${y - ITEM_LIFT}) ${scale}`}>
           <ItemRing found={foundIds.includes(id)} />
