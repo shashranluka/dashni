@@ -42,8 +42,11 @@ function WriteDialog({ region, question, readWords, way, onWayChange, onSubmit, 
   };
 
   const handleKeyDown = (e) => {
-    if (e.key === "Escape") onClose();
-    else if (solved || !isTyping) return;
+    if (e.key === "Escape") {
+      // იგივე დაჭერა window-მდე რომ მივიდეს, მთელ ეკრანზე გაშლილ თამაშსაც დააპატარავებდა.
+      e.stopPropagation();
+      onClose();
+    } else if (solved || !isTyping) return;
     else if (e.key === "Backspace") erase();
     // თუ ფოკუსი ღილაკზეა, Enter თვითონ ამ ღილაკს აჭერს.
     else if (e.key === "Enter" && e.target === dialogRef.current) submit();

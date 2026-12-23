@@ -138,6 +138,30 @@
     overflow: hidden;
   }
 
+  // მთელ ეკრანზე გაშლილი თამაში. დანარჩენი გვერდი უკან რჩება და Tab-ითაც ვერ მიადგებიან.
+  &--full {
+    .village-game__stage {
+      position: fixed;
+      inset: 0;
+      // საიტის მენიუს ზემოთ.
+      z-index: 1100;
+      height: auto;
+      min-height: 0;
+      max-height: none;
+      border-radius: 0;
+    }
+
+    .village-game__canvas {
+      touch-action: none;
+    }
+
+    .village-game__header,
+    .village-game__hint,
+    .village-game__controls {
+      visibility: hidden;
+    }
+  }
+
   &__message {
     position: absolute;
     inset: 0;
@@ -500,10 +524,53 @@
     color: #1f3f63;
   }
 
-  &__map-button {
+  // ზედა მარჯვენა კუთხე: ანგარიში, რუკა და მთელ ეკრანზე გაშლა.
+  &__tools {
     position: absolute;
     top: 12px;
     right: 12px;
+    display: flex;
+    align-items: center;
+
+    > * {
+      margin-left: 8px;
+    }
+
+    @media (any-pointer: coarse) {
+      top: 8px;
+      right: 8px;
+    }
+
+    // ვიწრო ტელეფონზე მარცხნივ დამხმარის ღილაკებია და გვერდიგვერდ ვერ ეტევა.
+    @media (any-pointer: coarse) and (max-width: 560px) {
+      flex-direction: column;
+      align-items: flex-end;
+
+      > * {
+        margin: 0 0 8px;
+      }
+    }
+  }
+
+  &__tally {
+    padding: 6px 12px;
+    border-radius: 16px;
+    background: rgba(7, 65, 115, 0.75);
+    color: #fff;
+    white-space: nowrap;
+
+    @media (any-pointer: coarse) {
+      span {
+        display: none;
+      }
+    }
+
+    @media (any-pointer: coarse) and (max-width: 560px) {
+      order: 1;
+    }
+  }
+
+  &__tool {
     display: flex;
     align-items: center;
     height: 44px;
@@ -523,10 +590,11 @@
     }
 
     span {
-      margin: 0 10px 0 8px;
+      margin-left: 8px;
     }
 
     kbd {
+      margin-left: 10px;
       padding: 2px 6px;
       border-radius: 5px;
       background: rgba(255, 255, 255, 0.22);
@@ -534,10 +602,8 @@
       font-size: 0.75rem;
     }
 
-    // ტელეფონზე მარცხნივ დამხმარის ღილაკებია და ადგილი მხოლოდ ნიშანს რჩება.
+    // ტელეფონზე კლავიშები არ არის და ადგილი მხოლოდ ნიშანს რჩება.
     @media (any-pointer: coarse) {
-      top: 8px;
-      right: 8px;
       justify-content: center;
       width: 44px;
       padding: 0;

@@ -1,5 +1,8 @@
 // ამაზე მეტად კამერა უკან არ იწევს: ყველაფერი ძალიან დაპატარავდებოდა.
 const MIN_ZOOM = 0.65;
+// ამაზე დიდ ეკრანზე თამაში მხოლოდ გაშლილია. ზედმეტი ადგილი შუაზე იყოფა: ნახატიც
+// დიდდება და ხედიც ფართოვდება.
+const USUAL_SIZE = { width: 1200, height: 680 };
 // უღელტეხილზე კამერა ამდენად იწევს უკან, რომ ხედი გაიშალოს და სიმაღლე იგრძნობოდეს.
 const SUMMIT_ZOOM = 0.72;
 // კამერა ფეხებს კი არა, ტანს უყურებს: ის ფეხებიდან ამდენით მაღლაა.
@@ -15,20 +18,33 @@ const ZOOM_EASE = 0.08;
  * FollowCamera
  * კამერა პერსონაჟს მიჰყვება. თუ დამხმარე კადრს სცდება, ჯერ მისკენ იწევს, მერე კი
  * უკან, რომ ორივე ჩანდეს. zoom 1 ნიშნავს, რომ რუკის ერთეული ერთი CSS პიქსელია.
+ * MIN_ZOOM და SUMMIT_ZOOM ეკრანისთვის ჩვეულებრივი zoom-ის ნაწილია.
  */
 class FollowCamera {
   constructor(camera, hero, { view, climb = () => 0 }, pixelRatio) {
     this.camera = camera;
     this.hero = hero;
+    this.view = view;
     this.climb = climb;
     // canvas ეკრანის ნამდვილ პიქსელებშია, რუკა კი CSS პიქსელებში.
     this.pixelRatio = pixelRatio;
     this.focus = { x: hero.x, y: hero.y - BODY_HEIGHT };
     // view-ს გარეთ მიწა დახატული არ არის და კამერაც იქ ვერ გადის.
     camera
-      .setZoom(pixelRatio)
+      .setZoom(this.limits().usual * pixelRatio)
       .setBounds(view.x, view.y, view.width, view.height)
       .startFollow(this.focus, false, FOLLOW_EASE, FOLLOW_EASE);
+  }
+
+  /** რა zoom შეესაბამება ეკრანის ზომას: ჩვეულებრივ, ყველაზე შორიდან და ისე, რომ view ეკრანს ავსებდეს. */
+  limits() {
+    const { camera, view, pixelRatio } = this;
+    const width = camera.width / pixelRatio;
+    const height = camera.height / pixelRatio;
+    const cover = Math.max(width / view.width, height / view.height);
+    const growth = Math.min(width / USUAL_SIZE.width, height / USUAL_SIZE.height);
+    const usual = Math.max(Math.sqrt(growth), 1, cover);
+    return { usual, least: Math.max(usual * MIN_ZOOM, cover), cover };
   }
 
   /** რამდენად შეიძლება დამხმარე პერსონაჟს დაშორდეს, რომ ორივე კადრში დარჩეს. */
@@ -46,14 +62,14 @@ class FollowCamera {
 
   canSee(helper) {
     const gap = this.gapTo(helper);
-    const reach = this.reachAt(MIN_ZOOM);
+    const reach = this.reachAt(this.limits().least);
     return Math.abs(gap.x) <= reach.x + TOLERANCE && Math.abs(gap.y) <= reach.y + TOLERANCE;
   }
 
   /** მიმართულებიდან იმ ღერძს შლის, რომლითაც დამხმარე კადრს გასცდებოდა. */
   keepInView(helper, direction) {
     const gap = this.gapTo(helper);
-    const reach = this.reachAt(MIN_ZOOM);
+    const reach = this.reachAt(this.limits().least);
     const limit = (axis) => {
       const isLeaving = gap[axis] * direction[axis] > 0 && Math.abs(gap[axis]) >= reach[axis];
       return isLeaving ? 0 : direction[axis];
@@ -61,18 +77,19 @@ class FollowCamera {
     return { x: limit("x"), y: limit("y") };
   }
 
-  // მანძილი, რომელიც zoom 1-ზე ვერ ეტევა, რამდენჯერ უნდა დაპატარავდეს.
+  // რა zoom-ზე ჩაეტევა კადრში ეს მანძილი.
   zoomFor(gap) {
     const near = this.reachAt(1);
     const zoomOn = (axis) => (near[axis] + MARGIN[axis] * 2) / (Math.abs(gap[axis]) + MARGIN[axis] * 2);
-    return Math.max(Math.min(zoomOn("x"), zoomOn("y"), 1), MIN_ZOOM);
+    return Math.min(zoomOn("x"), zoomOn("y"));
   }
 
   /** @param {{ x: number, y: number } | null} helper */
   update(helper) {
     const gap = helper && this.canSee(helper) ? this.gapTo(helper) : { x: 0, y: 0 };
-    const viewZoom = 1 - this.climb(this.hero) * (1 - SUMMIT_ZOOM);
-    const wantedZoom = Math.min(this.zoomFor(gap), viewZoom);
+    const { usual, least, cover } = this.limits();
+    const viewZoom = usual * (1 - this.climb(this.hero) * (1 - SUMMIT_ZOOM));
+    const wantedZoom = Math.max(Math.min(this.zoomFor(gap), viewZoom), least);
     const reach = this.reachAt(wantedZoom);
     // სანამ დამხმარე ისედაც ჩანს, კამერა პერსონაჟზე რჩება.
     const shift = (axis) => Math.sign(gap[axis]) * Math.max(Math.abs(gap[axis]) - reach[axis] / 2, 0);
@@ -80,7 +97,7 @@ class FollowCamera {
     this.focus.x = this.hero.x + shift("x");
     this.focus.y = this.hero.y - BODY_HEIGHT + shift("y");
     const zoom = this.camera.zoom / this.pixelRatio;
-    this.camera.setZoom((zoom + (wantedZoom - zoom) * ZOOM_EASE) * this.pixelRatio);
+    this.camera.setZoom(Math.max(zoom + (wantedZoom - zoom) * ZOOM_EASE, cover) * this.pixelRatio);
   }
 }
 
