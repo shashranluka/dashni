@@ -67,7 +67,7 @@ class PlaceScene extends Phaser.Scene {
     this.readIds = new Set();
     // რაც უკვე მოხდა: საგნები, რომლებსაც სახელი აწერია, და საქმეები, რომლებიც დასრულდა:
     // milking, ძროხის მოწველა, churning, რძის დღვება, felling, ხის მოჭრა, herding, ცხვრების
-    // შერეკვა, quarrying, ქვის მომტვრევა, და building, სახლის აშენება.
+    // შერეკვა, quarrying, ქვის მომტვრევა, და site, tower, lowtower, სახლისა და კოშკების აშენება.
     this.done = new Set();
     this.nearId = null;
 

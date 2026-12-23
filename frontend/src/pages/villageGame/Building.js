@@ -1,32 +1,37 @@
 import Hint from "./Hint";
 import { holdInArms } from "./holdInArms";
+import { BASELINE } from "./sceneArt";
 import Tool from "./Tool";
 
 // კლდის წერტილიდან: სად დგას ბიჭი, როცა ურტყამს, და სად ვარდება მომტვრეული ქვა.
 const STRIKER = { x: 72, y: -6 };
 const FALLEN = { x: 60, y: 22 };
 const SHAKE = 0.7;
-// სახლის წერტილიდან: სად რჩება ურო, როცა სახლი აშენდება.
+// აშენებულის წერტილიდან: სად რჩება ურო, როცა საქმე აღარ არის.
 const LEFT_HAMMER = { x: 74, y: 6 };
-// თითო ქვით სახლი თითო ეტაპით იზრდება.
-const STAGES = ["footing", "walls", "cottage"];
-// რამდენ ხანს უყურებს მოთამაშე აშენებულ სახლს, სანამ თამაში დასრულდება (მილიწამი).
+// რამდენ ხანს უყურებს მოთამაშე აშენებულს, სანამ თამაში დასრულდება (მილიწამი).
 const ADMIRE_TIME = 1200;
-const SITE_HINT_RISE = 168;
+const HINT_GAP = 28;
+// ცულს რომ არ დაემთხვეს, თუ ისიც ზურგზე აქვს.
+const HAMMER_BACK = { x: 21, y: -13 };
 
 /**
  * Building
- * სახლის აშენება მთაში: ბიჭი უროთი კლდიდან ქვას ამტვრევს და მონიშნულ ადგილას მიაქვს.
+ * სახლის აშენება და კოშკების აღდგენა მთაში: ბიჭი უროთი კლდიდან ქვას ამტვრევს და მიაქვს.
+ * თითო ქვით აშენებული თითო ეტაპით იზრდება.
  */
 class Building {
   constructor(scene) {
     this.scene = scene;
-    this.hammer = new Tool(scene, scene.find("hammer"));
+    this.hammer = new Tool(scene, scene.find("hammer"), HAMMER_BACK);
     this.rock = scene.find("rock");
     this.block = scene.find("block");
-    this.site = scene.find("site");
     this.isBlockCarried = false;
-    this.stage = 0;
+    // რაც ჯერ ასაშენებელია და რომელი ნახატები დარჩა თითოს. ნიშანი პირველზე მიუთითებს.
+    this.unbuilt = ["site", "lowtower", "tower"].map((id) => {
+      const target = scene.find(id);
+      return { target, stages: [...target.extraImages] };
+    });
     this.hint = new Hint(scene);
   }
 
@@ -47,22 +52,25 @@ class Building {
     if (id === "hammer") return this.hammer.canTake;
     if (id === "rock") return done.has(id) && this.hammer.isInHand && !this.isBlockOut;
     if (id === "block") return done.has(id) && this.isBlockOut && !this.isBlockCarried && !horse.isRidden;
-    return id === "site" && this.isBlockCarried && !horse.isRidden;
+    return this.isBlockCarried && !horse.isRidden && this.unbuilt.some(({ target }) => target.id === id);
   }
 
   act(id) {
     if (id === "hammer") this.hammer.take();
     else if (id === "rock") this.strike();
     else if (id === "block") this.takeBlock();
-    else this.build();
+    else this.build(this.unbuilt.find(({ target }) => target.id === id));
   }
 
-  // ნიშანი აჩვენებს, რა არის შემდეგი: კლდიდან ქვის მომტვრევა თუ მისი სახლთან მიტანა.
+  // ნიშანი აჩვენებს, რა არის შემდეგი: კლდიდან ქვის მომტვრევა თუ მისი ადგილზე მიტანა.
   guide() {
-    const { block, hint, rock, scene, site } = this;
-    if (this.isBlockCarried) hint.show({ x: site.x, y: site.y - SITE_HINT_RISE }, "block", 0.6);
-    else if (scene.done.has("rock") && !block.picture.visible) hint.show({ x: rock.x, y: rock.label.y - 58 }, "hammer", 0.6);
-    else hint.hide();
+    const { block, hint, rock, scene, unbuilt } = this;
+    if (this.isBlockCarried) {
+      const { x, y, picture } = unbuilt[0].target;
+      hint.show({ x, y: y - picture.displayHeight * BASELINE - HINT_GAP }, "block", 0.6);
+    } else if (unbuilt.length > 0 && scene.done.has("rock") && !block.picture.visible) {
+      hint.show({ x: rock.x, y: rock.label.y - 58 }, "hammer", 0.6);
+    } else hint.hide();
   }
 
   strike() {
@@ -91,20 +99,19 @@ class Building {
     this.guide();
   }
 
-  build() {
-    const { block, hammer, scene, site } = this;
+  build(work) {
+    const { block, hammer, scene } = this;
+    const { target, stages } = work;
     this.isBlockCarried = false;
     block.picture.setVisible(false);
-    site.image = STAGES[this.stage];
-    site.picture.setTexture(site.image);
-    this.stage += 1;
-    if (this.stage < STAGES.length) {
-      this.guide();
-      return;
+    target.image = stages.shift();
+    target.picture.setTexture(target.image);
+    if (stages.length === 0) {
+      this.unbuilt = this.unbuilt.filter((other) => other !== work);
+      scene.time.delayedCall(ADMIRE_TIME, () => scene.finish(target.id));
     }
-    this.hint.hide();
-    hammer.leaveAt({ x: site.x + LEFT_HAMMER.x, y: site.y + LEFT_HAMMER.y }, site);
-    scene.time.delayedCall(ADMIRE_TIME, () => scene.finish("building"));
+    this.guide();
+    if (this.unbuilt.length === 0) hammer.leaveAt({ x: target.x + LEFT_HAMMER.x, y: target.y + LEFT_HAMMER.y }, target);
   }
 
   // კადრის ბოლოს: პერსონაჟი უკვე ახალ ადგილზეა.

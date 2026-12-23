@@ -2,13 +2,13 @@
 // ქვა კი მარცხნივაა.
 import { DOG, HORSE } from "./animals";
 import { createArea, createClimb } from "./area";
+import { AXE, BROKEN_BRIDGE, createTimber } from "./bridgeParts";
 import { cutWorld } from "./worldMap";
 
 const HUT = { x: 360, y: 1180 };
 const BRIDGE = { x: 1645, y: 1635 };
 const BARN = { x: 610, y: 920 };
 const DAIRY = { x: 890, y: 920 };
-const LOG = { image: "log", action: "მიაბი მორი", requires: "felling", body: { width: 104, height: 20 } };
 
 const ITEMS = [
   { id: "cauldron", word: "ჰერწ", translation: "ქვაბი", x: 510, y: 1085, body: { width: 70, height: 24 } },
@@ -47,27 +47,8 @@ const ITEMS = [
     isHidden: true,
     body: { width: 24, height: 10 },
   },
-  {
-    id: "axe",
-    word: "დიკ",
-    translation: "ცული",
-    reward: "აიღე და ნიშნიანი ხე მოჭერი: მისი მორებით ხიდი აღდგება.",
-    action: "აიღე ცული",
-    isHidden: true,
-    body: { width: 34, height: 10 },
-  },
-  // brokenImage: როგორ გამოიყურება, სანამ არ აღდგება. isFlat: მიწაზე დევს და ზედ დადიან.
-  {
-    id: "bridge",
-    word: "ტივ",
-    translation: "ხიდი",
-    reward: "ხიდი ჩატეხილია და ორი მორი სჭირდება. იპოვე ცული, მოჭერი ნიშნიანი ხე და მორები ცხენს მოათრევინე.",
-    action: "დადე მორი",
-    brokenImage: "brokenbridge",
-    isFlat: true,
-    ...BRIDGE,
-    body: { width: 200, height: 90 },
-  },
+  AXE,
+  { ...BROKEN_BRIDGE, ...BRIDGE },
   // stoneFits: სად შეიძლება იდოს ამ სიტყვის ქვა. სახლთან ახლოს: სანამ მას სახელი არ
   // აწერია, შიგნით ვერ შევალთ.
   {
@@ -137,9 +118,7 @@ const ITEMS = [
 // თუ მას id-ის სახელი არ ჰქვია; extraImages: როგორი ხდება მერე.
 const JOBS = [
   { id: "dairy", action: "დადღვიბე რძე", ...DAIRY, body: { width: 200, height: 44 } },
-  { id: "timber", image: "beech", extraImages: ["stump"], action: "მოჭერი ხე", x: 970, y: 1700, body: { width: 26, height: 14 } },
-  { id: "log1", ...LOG, x: 1060, y: 1688 },
-  { id: "log2", ...LOG, x: 1075, y: 1728 },
+  ...createTimber({ x: 970, y: 1700 }, { tree: "beech", stump: "stump", log: "log" }),
 ];
 
 // ადგილები, სადაც სიტყვიანი ქვა შეიძლება იდოს: ხე არ ფარავს, ბილიკს არ კეტავს

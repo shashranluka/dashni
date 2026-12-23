@@ -23,7 +23,7 @@ const playSound = (name) => {
  * თავიდან იქმნება, ამიტომ აქ არაფრის უკან დაბრუნება არ სჭირდება.
  */
 function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
-  const { hero, items, doors, jobs, chores, places } = region;
+  const { hero, items, doors, jobs, chores, extras, places } = region;
   const stageRef = useRef(null);
   const gameRef = useRef(null);
   const [status, setStatus] = useState("loading");
@@ -41,6 +41,8 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
   const [found, setFound] = useState([]);
   const [missed, setMissed] = useState([]);
   const [finishedJobs, setFinishedJobs] = useState([]);
+  // შედეგი ნახა და სურვილისამებრ საქმეებს აგრძელებს.
+  const [isStaying, setIsStaying] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,8 +78,10 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
 
   useEffect(() => gameRef.current?.fitSize(), [isFull]);
 
-  const isFinished = found.length === items.length && chores.every((job) => finishedJobs.includes(job)) && !question;
-  const hasDialog = Boolean(question || mapSpots || isFinished);
+  const isFinished = found.length === items.length && chores.every((job) => finishedJobs.includes(job));
+  const canStay = extras.some((job) => !finishedJobs.includes(job));
+  const hasResult = isFinished && !question && !(isStaying && canStay);
+  const hasDialog = Boolean(question || mapSpots || hasResult);
   const isPlaying = status === "ready" && !hasDialog;
   // სახლში დამხმარე არ შედის.
   const helpers = HELPERS.filter(({ id }) => found.includes(id) && place.items.some((item) => item.id === id));
@@ -112,8 +116,13 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
 
   // შედეგის ფანჯრის უკან თამაში აღარ გრძელდება.
   useEffect(() => {
-    if (isFinished) gameRef.current.pause();
-  }, [isFinished]);
+    if (hasResult) gameRef.current.pause();
+  }, [hasResult]);
+
+  const handleStay = () => {
+    setIsStaying(true);
+    gameRef.current.resume();
+  };
 
   const nearItem = items.find(({ id }) => id === nearId);
   const isUnnamed = Boolean(nearItem) && !found.includes(nearId);
@@ -291,7 +300,7 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
           />
         )}
 
-        {isFinished && (
+        {hasResult && (
           <div className="village-game__overlay">
             <div className="village-game__dialog village-game__dialog--result" role="status">
               <h2>ყველა სიტყვა წააწერე!</h2>
@@ -305,10 +314,16 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
               <p className="village-game__feedback">
                 პირველივე ცდაზე დაწერე: {items.length - missed.length}/{items.length}
               </p>
+              {canStay && <p className="village-game__feedback">თუ გინდა, დარჩი და დანგრეული კოშკებიც აღადგინე.</p>}
               <div className="village-game__actions">
                 <button type="button" className="village-game__secondary" onClick={onLeave}>
                   სხვა ადგილი
                 </button>
+                {canStay && (
+                  <button type="button" className="village-game__secondary" onClick={handleStay}>
+                    თამაშის გაგრძელება
+                  </button>
+                )}
                 <button type="button" className="village-game__primary" onClick={onPlayAgain}>
                   თავიდან თამაში
                 </button>

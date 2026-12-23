@@ -81,7 +81,7 @@ class BridgeWork {
   guide() {
     const { bridge, hint, logs, scene, timber } = this;
     const over = ({ x, y }, rise) => ({ x, y: y - rise });
-    if (this.isPulling) hint.show(over(bridge, HINT_RISE.bridge), "log", 0.27);
+    if (this.isPulling) hint.show(over(bridge, HINT_RISE.bridge), logs[0].image, 0.27);
     else if (scene.done.has("felling")) hint.show(over(logs[this.laidCount], HINT_RISE.log), framesOf("horse"), 0.19);
     else if (!this.isChopped) hint.show(over(timber, HINT_RISE.timber), "axe", 0.6);
   }
@@ -104,7 +104,7 @@ class BridgeWork {
 
   fell() {
     const { axe, scene, timber } = this;
-    timber.image = "stump";
+    [timber.image] = timber.extraImages;
     timber.picture.setTexture(timber.image).setAngle(0);
     axe.leaveAt({ x: timber.x + STUCK.x, y: timber.y + STUCK.y }, timber);
     scene.finish("felling");
