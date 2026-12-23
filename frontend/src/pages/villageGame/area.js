@@ -32,3 +32,16 @@ export const createArea = (...parts) => {
 
   return { contains, keep };
 };
+
+/**
+ * createClimb
+ * აღმართი: რამდენად მაღლაა მასზე მდგომი, 0-დან (ძირში) 1-მდე (უღელტეხილზე).
+ *
+ * @param {[number, number][]} path - აღმართის კუთხეები თანმიმდევრობით
+ * @param {{ x: number, y: number }} top
+ * @param {number} length - ძირიდან top-მდე
+ */
+export const createClimb = (path, top, length) => {
+  const { contains } = createArea(path);
+  return (spot) => (contains(spot) ? Math.max(1 - Math.hypot(spot.x - top.x, spot.y - top.y) / length, 0) : 0);
+};

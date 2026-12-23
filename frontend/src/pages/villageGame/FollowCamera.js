@@ -1,5 +1,7 @@
 // ამაზე მეტად კამერა უკან არ იწევს: ყველაფერი ძალიან დაპატარავდებოდა.
 const MIN_ZOOM = 0.65;
+// უღელტეხილზე კამერა ამდენად იწევს უკან, რომ ხედი გაიშალოს და სიმაღლე იგრძნობოდეს.
+const SUMMIT_ZOOM = 0.72;
 // კამერა ფეხებს კი არა, ტანს უყურებს: ის ფეხებიდან ამდენით მაღლაა.
 const BODY_HEIGHT = 45;
 // რამდენი ადგილი უნდა დარჩეს კადრის კიდემდე. ზემოთ თავი უნდა ჩაეტიოს.
@@ -15,9 +17,10 @@ const ZOOM_EASE = 0.08;
  * უკან, რომ ორივე ჩანდეს. zoom 1 ნიშნავს, რომ რუკის ერთეული ერთი CSS პიქსელია.
  */
 class FollowCamera {
-  constructor(camera, hero, view, pixelRatio) {
+  constructor(camera, hero, { view, climb = () => 0 }, pixelRatio) {
     this.camera = camera;
     this.hero = hero;
+    this.climb = climb;
     // canvas ეკრანის ნამდვილ პიქსელებშია, რუკა კი CSS პიქსელებში.
     this.pixelRatio = pixelRatio;
     this.focus = { x: hero.x, y: hero.y - BODY_HEIGHT };
@@ -68,7 +71,8 @@ class FollowCamera {
   /** @param {{ x: number, y: number } | null} helper */
   update(helper) {
     const gap = helper && this.canSee(helper) ? this.gapTo(helper) : { x: 0, y: 0 };
-    const wantedZoom = this.zoomFor(gap);
+    const viewZoom = 1 - this.climb(this.hero) * (1 - SUMMIT_ZOOM);
+    const wantedZoom = Math.min(this.zoomFor(gap), viewZoom);
     const reach = this.reachAt(wantedZoom);
     // სანამ დამხმარე ისედაც ჩანს, კამერა პერსონაჟზე რჩება.
     const shift = (axis) => Math.sign(gap[axis]) * Math.max(Math.abs(gap[axis]) - reach[axis] / 2, 0);
