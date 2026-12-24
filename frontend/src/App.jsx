@@ -20,6 +20,7 @@ import AddTexts from "./pages/addTexts/AddTexts";
 import MyTexts from "./pages/myTexts/MyTexts";
 import RequirePrivateContributor from "./components/RequirePrivateContributor/RequirePrivateContributor";
 import TushetiConstruction from "./pages/tushetiConstruction/TushetiConstruction";
+import TbatanaMap from "./pages/tbatanaMap/TbatanaMap";
 import PositionFinder from "./pages/positionFinder/PositionFinder";
 import NotFound from "./pages/notFound/NotFound";
 import VillageGameLoadError from "./pages/villageGame/VillageGameLoadError";
@@ -71,6 +72,7 @@ function AppContent() {
           />
           <Route path="/lexicon-search" element={<LexiconSearchPage />} />
           <Route path="/tusheti-construction" element={<TushetiConstruction />} />
+          <Route path="/tbatana" element={<TbatanaMap />} />
           <Route
             path="/village-game"
             element={

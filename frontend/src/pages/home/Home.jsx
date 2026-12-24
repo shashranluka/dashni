@@ -18,6 +18,9 @@ function Home() {
         <Link to="/village-game" className="home-link-card">
           თამაში: სიტყვები სოფელში
         </Link>
+        <Link to="/tbatana" className="home-link-card">
+          ტბათანის რუკა
+        </Link>
         <Link to="/lexicon-search" className="home-link-card">
           ლექსიკონებში ძიება
         </Link>
