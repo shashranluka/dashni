@@ -11,6 +11,8 @@ import { MAP_KEY } from "./mapKey";
 import Stick from "./Stick";
 import { FULL_KEY } from "./useFullScreen";
 import WriteDialog from "./WriteDialog";
+import ZoomButtons from "./ZoomButtons";
+import { CLOSER_KEYS, FARTHER_KEYS, ZOOM_STEP } from "./zoomKeys";
 
 const playSound = (name) => {
   // თუ ბრაუზერმა ხმა დაბლოკა, თამაში უხმოდ გრძელდება.
@@ -32,6 +34,8 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
   // რომელ საგანთან ან კართან დგას პერსონაჟი.
   const [nearId, setNearId] = useState(null);
   const [isRiding, setIsRiding] = useState(false);
+  // კამერა ბოლომდეა მიახლოებული (near) ან დაშორებული (far).
+  const [cameraEnd, setCameraEnd] = useState(null);
   // რომელი ცხოველი ეხმარება ახლა პერსონაჟს; null, სანამ არცერთს აწერია სახელი.
   const [helperId, setHelperId] = useState(null);
   // სად იყო ყველაფერი, როცა რუკა გაიხსნა; null, თუ დახურულია.
@@ -61,6 +65,7 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
           onNear: setNearId,
           onFinish: (job) => setFinishedJobs((prev) => [...prev, job]),
           onRide: setIsRiding,
+          onCameraEnd: setCameraEnd,
         });
       } catch (error) {
         console.error("თამაში ვერ გაეშვა:", error);
@@ -165,6 +170,9 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
     if (other) handleChooseHelper(other.id);
   };
 
+  const handleCloser = () => gameRef.current.zoomBy(ZOOM_STEP);
+  const handleFarther = () => gameRef.current.zoomBy(1 / ZOOM_STEP);
+
   // ფოკუსი სადაც არ უნდა იყოს, კლავიშები მუშაობს, გარდა ღილაკისა და ბმულისა: იქ
   // Enter და Space თვითონ მათ აჭერს.
   useEffect(() => {
@@ -176,6 +184,8 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
       [SWITCH_KEY.code]: handleSwitchHelper,
       [MAP_KEY.code]: handleOpenMap,
       [FULL_KEY.code]: onToggleFull,
+      ...Object.fromEntries(CLOSER_KEYS.map((code) => [code, handleCloser])),
+      ...Object.fromEntries(FARTHER_KEYS.map((code) => [code, handleFarther])),
       ...(isFull && { Escape: onToggleFull }),
     };
     const handleKeyDown = (e) => {
@@ -260,6 +270,7 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
               <HelperChoice helpers={helpers} activeId={helperId} onChoose={handleChooseHelper} />
             )}
             {helperAction && <ActionButton character={helper} {...helperAction} />}
+            <ZoomButtons end={cameraEnd} onCloser={handleCloser} onFarther={handleFarther} />
           </>
         )}
 

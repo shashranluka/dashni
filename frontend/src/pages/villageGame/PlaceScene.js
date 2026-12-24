@@ -35,11 +35,12 @@ const STONE_BODY = { width: 50, height: 16 };
 
 // ერთი ადგილი: ბარი, მთა ან სახლი. რა დევს მასში, მისი რუკის ფაილიდან ირკვევა.
 class PlaceScene extends Phaser.Scene {
-  constructor(place, region, pixelRatio, callbacks) {
+  constructor(place, region, pixelRatio, cameraChoice, callbacks) {
     super(place.id);
     this.place = place;
     this.region = region;
     this.pixelRatio = pixelRatio;
+    this.cameraChoice = cameraChoice;
     this.callbacks = callbacks;
     this.groundName = `ground-${place.id}`;
   }
@@ -110,7 +111,7 @@ class PlaceScene extends Phaser.Scene {
     ];
 
     this.physics.world.setBounds(0, 0, size.width, size.height);
-    this.camera = new FollowCamera(this.cameras.main, this.hero, this.place, this.pixelRatio);
+    this.camera = new FollowCamera(this.cameras.main, this.hero, this.place, this.pixelRatio, this.cameraChoice);
 
     // POST_UPDATE-ზე პერსონაჟი უკვე ახალ ადგილზეა.
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, () => {
@@ -422,6 +423,11 @@ class PlaceScene extends Phaser.Scene {
     // ცხენი სახლში ვერ შედის და კართან, პერსონაჟის უკან გველოდება.
     if (this.horse?.isRidden) this.horse.leaveAt({ x: arrival.x - 95, y: arrival.y - 4 });
     this.hero.place(arrival);
+  }
+
+  /** სანამ ადგილი პირველად იხსნება, კამერა ჯერ არ არის. */
+  zoomBy(factor) {
+    this.camera?.zoomBy(factor);
   }
 
   setStick(direction) {
