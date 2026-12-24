@@ -9,6 +9,9 @@ const USUAL_SIZE = { width: 1200, height: 680 };
 const LEAST_SEEN = { width: 560, height: 450 };
 // უღელტეხილზე კამერა ამდენად იწევს უკან, რომ ხედი გაიშალოს და სიმაღლე იგრძნობოდეს.
 const SUMMIT_ZOOM = 0.72;
+// მოთამაშეს ჩვეულებრივი zoom ამ ფარგლებში შეუძლია შეცვალოს.
+const NEAREST = 1.5;
+const FARTHEST = 0.6;
 // კამერა ფეხებს კი არა, ტანს უყურებს: ის ფეხებიდან ამდენით მაღლაა.
 const BODY_HEIGHT = 45;
 // რამდენი ადგილი უნდა დარჩეს კადრის კიდემდე. ზემოთ თავი უნდა ჩაეტიოს.
@@ -17,30 +20,42 @@ const MARGIN = { x: 70, y: 75 };
 const TOLERANCE = 40;
 const FOLLOW_EASE = 0.12;
 const ZOOM_EASE = 0.08;
+// როცა კამერას თვითონ მოთამაშე სწევს, ის ხელს უნდა მიჰყვეს.
+const CHOICE_EASE = 0.25;
+const SETTLED = 0.004;
+
+const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
 /**
  * FollowCamera
  * კამერა პერსონაჟს მიჰყვება. თუ დამხმარე კადრს სცდება, ჯერ მისკენ იწევს, მერე კი
  * უკან, რომ ორივე ჩანდეს. zoom 1 ნიშნავს, რომ რუკის ერთეული ერთი CSS პიქსელია.
- * MIN_ZOOM და SUMMIT_ZOOM ეკრანისთვის ჩვეულებრივი zoom-ის ნაწილია.
+ * MIN_ZOOM, NEAREST და FARTHEST ეკრანისთვის ჩვეულებრივ zoom-ზე მრავლდება, SUMMIT_ZOOM კი იმაზე,
+ * რომელიც მოთამაშემ აირჩია.
  */
 class FollowCamera {
-  constructor(camera, hero, { view, climb = () => 0 }, pixelRatio) {
+  constructor(camera, hero, { view, climb = () => 0 }, pixelRatio, choice) {
     this.camera = camera;
     this.hero = hero;
     this.view = view;
     this.climb = climb;
     // canvas ეკრანის ნამდვილ პიქსელებშია, რუკა კი CSS პიქსელებში.
     this.pixelRatio = pixelRatio;
+    this.choice = choice;
+    this.isChanging = false;
     this.focus = { x: hero.x, y: hero.y - BODY_HEIGHT };
     // view-ს გარეთ მიწა დახატული არ არის და კამერაც იქ ვერ გადის.
     camera
-      .setZoom(this.limits().usual * pixelRatio)
+      .setZoom(this.limits().chosen * pixelRatio)
       .setBounds(view.x, view.y, view.width, view.height)
       .startFollow(this.focus, false, FOLLOW_EASE, FOLLOW_EASE);
   }
 
-  /** რა zoom შეესაბამება ეკრანის ზომას: ჩვეულებრივ, ყველაზე შორიდან და ისე, რომ view ეკრანს ავსებდეს. */
+  /**
+   * რა zoom შეესაბამება ეკრანის ზომას: usual ჩვეულებრივ, chosen მოთამაშის არჩევანით, nearest და
+   * farthest მისი არჩევანის საზღვრები, least ყველაზე შორიდან, როცა კამერა თვითონ იწევს უკან, და
+   * cover, რომ view ეკრანს ავსებდეს.
+   */
   limits() {
     const { camera, view, pixelRatio } = this;
     const width = camera.width / pixelRatio;
@@ -49,7 +64,27 @@ class FollowCamera {
     const growth = Math.min(width / USUAL_SIZE.width, height / USUAL_SIZE.height);
     const smallness = Math.min(width / LEAST_SEEN.width, height / LEAST_SEEN.height, 1);
     const usual = Math.max(Math.sqrt(growth), smallness, cover);
-    return { usual, least: Math.max(usual * MIN_ZOOM, Math.min(usual, LEAST_ZOOM), cover), cover };
+    const nearest = usual * NEAREST;
+    const farthest = Math.max(usual * FARTHEST, cover);
+    const chosen = clamp(usual * this.choice.closeness, farthest, nearest);
+    const least = Math.max(Math.min(Math.max(usual * MIN_ZOOM, Math.min(usual, LEAST_ZOOM)), chosen), cover);
+    return { usual, nearest, farthest, chosen, least, cover };
+  }
+
+  /** მოთამაშე კამერას აახლოებს ან, თუ factor 1-ზე ნაკლებია, აშორებს. */
+  zoomBy(factor) {
+    const { usual, nearest, farthest, chosen } = this.limits();
+    const next = clamp(chosen * factor, farthest, nearest);
+    // სახლში კამერა შორს ვერ მიდის. იქ ამაოდ დაშორებამ ეზოში არჩეული სიმაღლე არ უნდა შეცვალოს.
+    if (next === chosen) return;
+    this.choice.closeness = next / usual;
+    this.isChanging = true;
+  }
+
+  // ბოლომდეა თუ არა კამერა მიახლოებული ან დაშორებული.
+  end({ nearest, farthest, chosen }) {
+    if (chosen > nearest - SETTLED) return "near";
+    return chosen < farthest + SETTLED ? "far" : null;
   }
 
   /** რამდენად შეიძლება დამხმარე პერსონაჟს დაშორდეს, რომ ორივე კადრში დარჩეს. */
@@ -92,8 +127,9 @@ class FollowCamera {
   /** @param {{ x: number, y: number } | null} helper */
   update(helper) {
     const gap = helper && this.canSee(helper) ? this.gapTo(helper) : { x: 0, y: 0 };
-    const { usual, least, cover } = this.limits();
-    const viewZoom = usual * (1 - this.climb(this.hero) * (1 - SUMMIT_ZOOM));
+    const limits = this.limits();
+    const { chosen, least, cover } = limits;
+    const viewZoom = chosen * (1 - this.climb(this.hero) * (1 - SUMMIT_ZOOM));
     const wantedZoom = Math.max(Math.min(this.zoomFor(gap), viewZoom), least);
     const reach = this.reachAt(wantedZoom);
     // სანამ დამხმარე ისედაც ჩანს, კამერა პერსონაჟზე რჩება.
@@ -102,7 +138,14 @@ class FollowCamera {
     this.focus.x = this.hero.x + shift("x");
     this.focus.y = this.hero.y - BODY_HEIGHT + shift("y");
     const zoom = this.camera.zoom / this.pixelRatio;
-    this.camera.setZoom(Math.max(zoom + (wantedZoom - zoom) * ZOOM_EASE, cover) * this.pixelRatio);
+    const ease = this.isChanging ? CHOICE_EASE : ZOOM_EASE;
+    this.camera.setZoom(Math.max(zoom + (wantedZoom - zoom) * ease, cover) * this.pixelRatio);
+
+    this.choice.setEnd(this.end(limits));
+    if (this.isChanging && Math.abs(wantedZoom - zoom) < SETTLED) {
+      this.isChanging = false;
+      this.choice.save();
+    }
   }
 }
 

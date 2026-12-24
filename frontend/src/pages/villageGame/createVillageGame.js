@@ -1,5 +1,7 @@
 import Phaser from "phaser";
+import CameraChoice from "./CameraChoice";
 import PlaceScene from "./PlaceScene";
+import { watchZoom } from "./zoomGestures";
 
 // 2-ზე მეტი სიმკვრივე თვალისთვის თითქმის შეუმჩნეველია, ბატარეას კი ხარჯავს.
 const MAX_PIXEL_RATIO = 2;
@@ -35,6 +37,8 @@ const watchSize = (element, onChange) => {
  *   null, თუ არცერთთან
  * @param {(job: string) => void} callbacks.onFinish - საქმე დასრულდა, მაგალითად herding, ცხვრების შერეკვა
  * @param {(isRidden: boolean) => void} callbacks.onRide - პერსონაჟი ცხენზე შეჯდა ან ჩამოვიდა
+ * @param {(end: "near" | "far" | null) => void} callbacks.onCameraEnd - კამერა ბოლომდეა მიახლოებული
+ *   ან დაშორებული; null, თუ ორივე მხარეს კიდევ არის ადგილი
  * @param {() => void} callbacks.onError
  */
 export const createVillageGame = (parent, region, callbacks) => {
@@ -44,7 +48,8 @@ export const createVillageGame = (parent, region, callbacks) => {
     height: Math.round(parent.clientHeight * pixelRatio),
   });
 
-  const scenes = region.places.map((place) => new PlaceScene(place, region, pixelRatio, callbacks));
+  const cameraChoice = new CameraChoice(callbacks.onCameraEnd);
+  const scenes = region.places.map((place) => new PlaceScene(place, region, pixelRatio, cameraChoice, callbacks));
   let [active] = scenes;
 
   const game = new Phaser.Game({
@@ -54,8 +59,8 @@ export const createVillageGame = (parent, region, callbacks) => {
     scale: { parent, mode: Phaser.Scale.NONE, zoom: 1 / pixelRatio, ...measure() },
     fps: { limit: FPS_LIMIT },
     physics: { default: "arcade" },
-    // თაგვი და შეხება თამაშს არ სჭირდება: ღილაკები React-ისაა, გვერდი კი
-    // canvas-ზე თითის გასმითაც უნდა გადაადგილდეს.
+    // თაგვი და შეხება Phaser-ს არ სჭირდება: ღილაკები React-ისაა, კამერას watchZoom
+    // მართავს, გვერდი კი canvas-ზე თითის გასმითაც უნდა გადაადგილდეს.
     input: { mouse: false, touch: false },
     // ხმებს React უკრავს.
     audio: { noAudio: true },
@@ -70,8 +75,12 @@ export const createVillageGame = (parent, region, callbacks) => {
   };
   const stopWatchingSize = watchSize(parent, fitSize);
 
+  const zoomBy = (factor) => active.zoomBy(factor);
+  const stopWatchingZoom = watchZoom(parent, zoomBy);
+
   return {
     fitSize,
+    zoomBy,
     setStick: (direction) => active.setStick(direction),
     setHelperStick: (direction) => active.setHelperStick(direction),
     setHelper: (id) => active.setHelper(id),
@@ -91,6 +100,7 @@ export const createVillageGame = (parent, region, callbacks) => {
     },
     destroy: () => {
       stopWatchingSize();
+      stopWatchingZoom();
       game.destroy(true);
     },
   };

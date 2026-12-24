@@ -136,6 +136,8 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
+    // ერთი თითი გვერდს ამოძრავებს, ორი კი გვერდს აღარ ადიდებს: კამერას სწევს.
+    touch-action: pan-x pan-y;
   }
 
   // მთელ ეკრანზე გაშლილი თამაში. დანარჩენი გვერდი უკან რჩება და Tab-ითაც ვერ მიადგებიან.
@@ -612,6 +614,55 @@
       kbd {
         display: none;
       }
+    }
+  }
+
+  // კამერის + და −: კომპიუტერზე ზედა მარჯვენა ღილაკების ქვეშ. ტელეფონზე იქ მოქმედების ღილაკი
+  // ვეღარ ჩაეტეოდა, ამიტომ მარცხნივაა, დამხმარის ღილაკებსა და ჯოისტიკს შორის.
+  &__zoom {
+    position: absolute;
+    top: 66px;
+    right: 12px;
+    border-radius: 22px;
+    overflow: hidden;
+    background: rgba(7, 65, 115, 0.75);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+
+    @media (any-pointer: coarse) {
+      top: 62px;
+      right: auto;
+      left: 8px;
+    }
+
+    button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+      // ზედიზედ ორ შეხებაზე ბრაუზერი გვერდს აღარ ადიდებს.
+      touch-action: manipulation;
+
+      &:hover {
+        background: #074173;
+      }
+
+      &:disabled {
+        background: transparent;
+        cursor: default;
+
+        svg {
+          opacity: 0.4;
+        }
+      }
+    }
+
+    svg {
+      width: 24px;
+      height: 24px;
     }
   }
 
