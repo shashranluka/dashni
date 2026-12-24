@@ -1,0 +1,34 @@
+.tbatana-map {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px;
+  background: #fff;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 12px;
+
+    h1 {
+      margin-right: 16px;
+      font-size: 1.5rem;
+      color: #333;
+    }
+
+    a {
+      color: #0f4c99;
+    }
+  }
+
+  &__frame {
+    display: block;
+    width: 100%;
+    height: 75vh;
+    min-height: 320px;
+    border: 0;
+    border-radius: 10px;
+    background: #e8ece6;
+  }
+}
