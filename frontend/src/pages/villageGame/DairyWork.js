@@ -2,6 +2,11 @@ import Barrel from "./Barrel";
 import Cow from "./Cow";
 import Dairy from "./Dairy";
 
+// ძროხის წერტილიდან: მწველავი და ჭავლები.
+const MILKING = { milker: { x: -66, y: 26 }, streams: [-34, -25], top: -11, length: 14 };
+// ფარდულის წერტილიდან: სადღვების თავი, სად დგას პერსონაჟი დღვებისას და სად რჩება კასრი.
+const LAYOUT = { churn: { x: -62, y: -52 }, churner: { x: -24, y: 15 }, barrel: { x: -95, y: 30 } };
+
 /**
  * DairyWork
  * გომურის საქმე: ძროხის შერეკვა, მოწველა და ფარდულში რძის დღვება.
@@ -11,7 +16,7 @@ class DairyWork {
     this.scene = scene;
     this.cow = new Cow(scene, scene.find("cow"), scene.find("barn"));
     this.barrel = new Barrel(scene, scene.find("barrel"), scene.find("milk"));
-    this.dairy = new Dairy(scene, scene.find("dairy"));
+    this.dairy = new Dairy(scene, scene.find("dairy"), LAYOUT);
   }
 
   named(id) {
@@ -40,7 +45,7 @@ class DairyWork {
 
   milk() {
     this.cow.hint.hide();
-    this.barrel.milk(this.cow.item, () => this.scene.finish("milking"));
+    this.barrel.milk(this.cow.item, MILKING, () => this.scene.finish("milking"));
   }
 
   churn() {

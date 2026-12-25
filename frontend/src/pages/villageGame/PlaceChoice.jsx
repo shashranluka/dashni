@@ -1,7 +1,10 @@
 import { REGIONS } from "./regions";
 import { ART, FACES, groundPart } from "./villageArt";
 
-const CARDS = REGIONS.map((region) => ({ region, picture: groundPart(region.places[0]) }));
+const CARDS = REGIONS.map((region) => {
+  const [place] = region.places;
+  return { region, picture: groundPart({ ...place, view: place.maps[0] }) };
+});
 
 /**
  * PlaceChoice

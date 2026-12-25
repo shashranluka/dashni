@@ -33,10 +33,15 @@ const watchSize = (element, onChange) => {
  * @param {object} callbacks
  * @param {() => void} callbacks.onReady
  * @param {(id: string) => void} callbacks.onRead - პერსონაჟი მივიდა ქვასთან და სიტყვა წაიკითხა
- * @param {(id: string | null) => void} callbacks.onNear - რომელ საგანთან ან კართან დგას პერსონაჟი;
- *   null, თუ არცერთთან
+ * @param {(id: string | null, action: string | null, isForPartner: boolean) => void} callbacks.onNear - რომელ
+ *   საგანთან ან კართან დგას პერსონაჟი და რისი გაკეთება შეუძლია იქ; null, თუ არცერთთან. isForPartner:
+ *   ამას პერსონაჟი კი არა, მეორე ნაპირიდან გოგო აკეთებს
  * @param {(job: string) => void} callbacks.onFinish - საქმე დასრულდა, მაგალითად herding, ცხვრების შერეკვა
+ * @param {(building: { id: string, rows: number }) => void} callbacks.onRoof - სახურავზე სიპი ქვების დაწყობა იწყება;
+ *   როცა სწორად დაეწყობა, finishRoof უნდა გამოიძახო
  * @param {(isRidden: boolean) => void} callbacks.onRide - პერსონაჟი ცხენზე შეჯდა ან ჩამოვიდა
+ * @param {(state: "near" | "led" | "busy" | null) => void} callbacks.onReins - შეუძლია თუ არა პერსონაჟს ცხენის
+ *   აღვირით წაყვანა: near, თუ სწვდება; led, თუ უკვე მიჰყავს; busy, თუ ცხენს ტვირთი უჭირავს
  * @param {(end: "near" | "far" | null) => void} callbacks.onCameraEnd - კამერა ბოლომდეა მიახლოებული
  *   ან დაშორებული; null, თუ ორივე მხარეს კიდევ არის ადგილი
  * @param {() => void} callbacks.onError
@@ -85,12 +90,15 @@ export const createVillageGame = (parent, region, callbacks) => {
     setHelperStick: (direction) => active.setHelperStick(direction),
     setHelper: (id) => active.setHelper(id),
     callHelper: () => active.callHelper(),
+    toggleReins: () => active.toggleReins(),
     searchStone: (itemId) => active.searchStone(itemId),
     markFound: (id) => active.markFound(id),
     survey: () => active.survey(),
     pause: () => active.pause(),
     resume: () => active.scene.resume(),
     act: (id) => active.act(id),
+    actPartner: () => active.actPartner(),
+    finishRoof: (id) => active.finishRoof(id),
     dismount: () => active.dismount(),
     // სანამ ერთ ადგილას ვართ, მეორე „სძინავს“ და იქ ყველაფერი ისე რჩება, როგორც დავტოვეთ.
     enter: (placeId) => {

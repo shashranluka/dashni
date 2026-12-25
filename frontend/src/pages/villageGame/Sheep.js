@@ -137,8 +137,11 @@ class Sheep {
     return gapBetween(this.item, gate) < AT_GATE;
   }
 
-  goIn(...spots) {
+  /** სათითაოდ მიჰყვება წერტილებს, ძაღლს აღარ ერიდება: შიგნით შედის ან მოსაწველად გამოდის. */
+  follow(spots, onArrive) {
     this.wayIn = spots;
+    this.onArrive = onArrive;
+    this.isHome = false;
     this.isRunning = false;
     this.feet.body.enable = false;
   }
@@ -154,7 +157,9 @@ class Sheep {
     if (part < 1) return;
     this.wayIn.shift();
     this.isHome = this.wayIn.length === 0;
-    if (this.isHome) this.stand();
+    if (!this.isHome) return;
+    this.stand();
+    this.onArrive();
   }
 
   showWalk({ x, y }) {

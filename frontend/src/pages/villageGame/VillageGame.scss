@@ -218,6 +218,10 @@
       max-width: 860px;
     }
 
+    &--roof {
+      max-width: 600px;
+    }
+
     &:focus {
       outline: none;
     }
@@ -698,6 +702,80 @@
     max-height: calc(100vh - 190px);
   }
 
+  &__roof {
+    display: block;
+    width: 100%;
+    // დაბალ ეკრანზე სათაური, ტექსტი და ღილაკებიც უნდა ჩაეტიოს.
+    min-height: 180px;
+    max-height: calc(100vh - 230px);
+    border-radius: 10px;
+  }
+
+  &__slot {
+    cursor: pointer;
+
+    rect {
+      fill: transparent;
+      stroke: transparent;
+      stroke-width: 2;
+    }
+
+    path {
+      fill: none;
+      stroke: #074173;
+      stroke-width: 3;
+      stroke-linecap: round;
+    }
+
+    &[aria-pressed="false"] rect {
+      fill: rgba(255, 255, 255, 0.35);
+      stroke: #074173;
+      stroke-dasharray: 6 5;
+    }
+
+    &:hover rect {
+      fill: rgba(255, 255, 255, 0.3);
+    }
+
+    &:focus {
+      outline: none;
+
+      rect {
+        stroke: #074173;
+        stroke-dasharray: none;
+      }
+    }
+  }
+
+  &__rain {
+    fill: none;
+    stroke: #e3f1fb;
+    stroke-width: 2;
+    stroke-linecap: round;
+    animation: village-game-rain 0.7s linear infinite;
+  }
+
+  &__water {
+    fill: none;
+    stroke: #3f8fd0;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 9 7;
+    animation: village-game-water 0.5s linear infinite;
+  }
+
+  &__leak {
+    animation: village-game-leak 0.9s ease-in infinite;
+  }
+
+  &__rain,
+  &__water,
+  &__leak {
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
   &__legend {
     list-style: none;
     display: flex;
@@ -809,5 +887,23 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
       pointer-events: none;
     }
+  }
+}
+
+@keyframes village-game-rain {
+  to {
+    transform: translateY(290px);
+  }
+}
+
+@keyframes village-game-water {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+@keyframes village-game-leak {
+  to {
+    transform: translateY(var(--fall));
   }
 }
