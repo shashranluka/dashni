@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { MAP_KEY } from "./mapKey";
+import { BASELINE } from "./sceneArt";
 import { ART, groundPart } from "./villageArt";
 
 // ნიშნების ზომები ამ სიმაღლის რუკაზეა გათვლილი. ტელეფონზეც უნდა გაირჩეოდეს, ამიტომ დიდია.
@@ -78,8 +79,11 @@ function Legend({ place, hero }) {
 }
 
 function PlaceMap({ place, hero, spots, readIds, foundIds }) {
-  const { view } = place;
-  const groundPicture = useMemo(() => groundPart(place), [place]);
+  const { x, y } = spots.hero;
+  // დიდი ადგილი რამდენიმე ფურცელზეა: ის ჩანს, რომელზეც პერსონაჟია.
+  const { maps = [place.view] } = place;
+  const view = maps.find((map) => x < map.x + map.width && y < map.y + map.height) ?? maps[0];
+  const groundPicture = useMemo(() => groundPart({ ...place, view }), [place, view]);
   const scale = `scale(${view.height / MARKS_HEIGHT})`;
 
   return (
@@ -97,11 +101,15 @@ function PlaceMap({ place, hero, spots, readIds, foundIds }) {
         </g>
       ))}
 
-      {spots.jobs.map(({ id, image, x, y }) => (
-        <g key={id} transform={`translate(${x} ${y - ITEM_LIFT}) ${scale}`}>
-          <image href={ART[image]} x={-ITEM_SIZE / 2} y={-ITEM_SIZE / 2} width={ITEM_SIZE} height={ITEM_SIZE} />
-        </g>
-      ))}
+      {spots.jobs.map(({ id, image, x, y, size }) =>
+        size ? (
+          <image key={id} href={ART[image]} x={x - size.width / 2} y={y - size.height * BASELINE} {...size} />
+        ) : (
+          <g key={id} transform={`translate(${x} ${y - ITEM_LIFT}) ${scale}`}>
+            <image href={ART[image]} x={-ITEM_SIZE / 2} y={-ITEM_SIZE / 2} width={ITEM_SIZE} height={ITEM_SIZE} />
+          </g>
+        ),
+      )}
 
       {spots.items.map(({ id, x, y }) => (
         <g key={id} transform={`translate(${x} ${y - ITEM_LIFT}) ${scale}`}>

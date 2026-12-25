@@ -11,7 +11,8 @@ export const holdInArms = ({ hero, horse }, item) => {
   const side = isRiding || hero.view.includes("side") ? 1 : 0;
   // ზურგიდან მას ტანი ფარავს.
   const isBehind = !isRiding && hero.view.endsWith("up");
-  item.picture.setPosition(hero.x + (isFlipped ? -x : x) * side, hero.y + y).setDepth(hero.y + (isBehind ? -0.5 : 0.5));
+  const size = isRiding ? 1 : hero.size;
+  item.picture.setPosition(hero.x + (isFlipped ? -x : x) * side * size, hero.y + y * size).setDepth(hero.y + (isBehind ? -0.5 : 0.5));
   // რუკამ ძველ ადგილას რომ არ აჩვენოს.
   item.x = hero.x;
   item.y = hero.y;

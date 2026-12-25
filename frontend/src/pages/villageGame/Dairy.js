@@ -1,25 +1,23 @@
 import Hint from "./Hint";
 import { IS_CALM } from "./sceneArt";
 
-// ფარდულის წერტილიდან: სადღვების თავი, სად დგას პერსონაჟი დღვებისას და სად რჩება კასრი.
-const CHURN = { x: -62, y: -52 };
-const CHURNER = { x: -24, y: 15 };
-const BARREL_SPOT = { x: -95, y: 30 };
 const HINT_HEIGHT = 196;
 
 const DASHER = { length: 36, lift: 15, time: 230, repeat: 6 };
 
 /**
  * Dairy
- * ფარდული, სადაც რძეს დღვებენ. ჯოხი სადღვებში ცალკეა, რომ ამოძრავდეს.
+ * ფარდული, სადაც რძეს დღვებენ, ან საყველე, სადაც ქვაბში ურევენ. ჯოხი ცალკეა, რომ ამოძრავდეს.
  */
 class Dairy {
-  constructor(scene, { x, y }) {
+  /** @param {{ churn: object, churner: object, barrel: object }} layout - წერტილები შენობის წერტილიდან */
+  constructor(scene, { x, y }, layout) {
     this.scene = scene;
+    this.layout = layout;
     this.x = x;
     this.y = y;
     this.dasher = scene.add
-      .container(x + CHURN.x, y + CHURN.y, [
+      .container(x + layout.churn.x, y + layout.churn.y, [
         scene.add.rectangle(0, 0, 5, DASHER.length, 0xd9b27c).setOrigin(0.5, 1),
         scene.add.rectangle(0, -DASHER.length, 18, 5, 0xc3955f),
       ])
@@ -28,7 +26,8 @@ class Dairy {
   }
 
   get barrelSpot() {
-    return { x: this.x + BARREL_SPOT.x, y: this.y + BARREL_SPOT.y };
+    const { barrel } = this.layout;
+    return { x: this.x + barrel.x, y: this.y + barrel.y };
   }
 
   /** მოთამაშეს ანიშნებს, რომ რძე აქ უნდა მოიტანოს. */
@@ -37,9 +36,9 @@ class Dairy {
   }
 
   churn(onDone) {
-    const { scene, dasher } = this;
+    const { dasher, layout, scene } = this;
     this.hint.hide();
-    scene.hero.place({ x: this.x + CHURNER.x, y: this.y + CHURNER.y });
+    scene.hero.place({ x: this.x + layout.churner.x, y: this.y + layout.churner.y });
     scene.hero.view = "side";
     scene.hero.sprite.setFlipX(true);
 

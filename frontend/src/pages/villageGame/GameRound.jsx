@@ -5,8 +5,10 @@ import Controls from "./Controls";
 import FullButton from "./FullButton";
 import HelperChoice from "./HelperChoice";
 import { HELPERS, SWITCH_KEY } from "./helpers";
+import { PARTNER } from "./heroes";
 import MapButton from "./MapButton";
 import MapDialog from "./MapDialog";
+import RoofDialog from "./RoofDialog";
 import { MAP_KEY } from "./mapKey";
 import Stick from "./Stick";
 import { FULL_KEY } from "./useFullScreen";
@@ -25,21 +27,25 @@ const playSound = (name) => {
  * თავიდან იქმნება, ამიტომ აქ არაფრის უკან დაბრუნება არ სჭირდება.
  */
 function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
-  const { hero, items, doors, jobs, chores, extras, places } = region;
+  const { hero, items, doors, chores, extras, places } = region;
   const stageRef = useRef(null);
   const gameRef = useRef(null);
   const [status, setStatus] = useState("loading");
   const [place, setPlace] = useState(places[0]);
   const [read, setRead] = useState([]);
-  // რომელ საგანთან ან კართან დგას პერსონაჟი.
-  const [nearId, setNearId] = useState(null);
+  // რომელ საგანთან ან კართან დგას პერსონაჟი, რისი გაკეთება შეიძლება იქ და გოგოს ჯერი ხომ არ არის.
+  const [{ nearId, nearAction, isForPartner }, setNear] = useState({ nearId: null, nearAction: null, isForPartner: false });
   const [isRiding, setIsRiding] = useState(false);
+  // აღვირი: near, led, busy ან null, იხილე onReins.
+  const [reins, setReins] = useState(null);
   // კამერა ბოლომდეა მიახლოებული (near) ან დაშორებული (far).
   const [cameraEnd, setCameraEnd] = useState(null);
   // რომელი ცხოველი ეხმარება ახლა პერსონაჟს; null, სანამ არცერთს აწერია სახელი.
   const [helperId, setHelperId] = useState(null);
   // სად იყო ყველაფერი, როცა რუკა გაიხსნა; null, თუ დახურულია.
   const [mapSpots, setMapSpots] = useState(null);
+  // რომელ შენობას ხურავს ახლა სიპი ქვით; null, თუ არცერთს.
+  const [roofing, setRoofing] = useState(null);
   const [question, setQuestion] = useState(null);
   const [way, setWay] = useState("pick");
   const [found, setFound] = useState([]);
@@ -62,9 +68,14 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
           onReady: () => setStatus("ready"),
           onError: () => setStatus("error"),
           onRead: (id) => setRead((prev) => (prev.includes(id) ? prev : [...prev, id])),
-          onNear: setNearId,
+          onNear: (id, label, isPartnerTurn) => setNear({ nearId: id, nearAction: label, isForPartner: isPartnerTurn }),
           onFinish: (job) => setFinishedJobs((prev) => [...prev, job]),
+          onRoof: (building) => {
+            gameRef.current.pause();
+            setRoofing(building);
+          },
           onRide: setIsRiding,
+          onReins: setReins,
           onCameraEnd: setCameraEnd,
         });
       } catch (error) {
@@ -86,7 +97,7 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
   const isFinished = found.length === items.length && chores.every((job) => finishedJobs.includes(job));
   const canStay = extras.some((job) => !finishedJobs.includes(job));
   const hasResult = isFinished && !question && !(isStaying && canStay);
-  const hasDialog = Boolean(question || mapSpots || hasResult);
+  const hasDialog = Boolean(question || mapSpots || roofing || hasResult);
   const isPlaying = status === "ready" && !hasDialog;
   // სახლში დამხმარე არ შედის.
   const helpers = HELPERS.filter(({ id }) => found.includes(id) && place.items.some((item) => item.id === id));
@@ -144,24 +155,30 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
         onClick: () => handleWrite(nearItem),
       };
     }
-    const { action: label } = nearItem ?? jobs.find(({ id }) => id === nearId) ?? {};
-    if (label) return { label, onClick: () => gameRef.current.act(nearId) };
+    if (nearAction && !isForPartner) return { label: nearAction, onClick: () => gameRef.current.act(nearId) };
     if (isRiding) return { label: "ჩამოდი", description: "ჩამოდი ცხენიდან", onClick: () => gameRef.current.dismount() };
     return null;
   };
   const action = findAction();
 
+  // დამხმარის ღილაკი. როცა გოგოს ჯერია, იმავე ადგილას და კლავიშზე მისი საქმეა.
   const findHelperAction = () => {
-    if (!helper || (helper.id === "horse" && isRiding)) return null;
+    if (isForPartner) return { character: PARTNER, label: nearAction, onClick: () => gameRef.current.actPartner() };
+    if (!helper || (helper.id === "horse" && (isRiding || reins === "busy"))) return null;
+    if (helper.id === "horse" && reins) {
+      const label = reins === "led" ? "გაუშვი აღვირი" : "აღვირით წაიყვანე";
+      return { character: helper, label, onClick: () => gameRef.current.toggleReins() };
+    }
     // ძაღლი იმ საგნის ქვას ეძებს, რომელთანაც პერსონაჟი დგას. სხვაგან, ცხენივით, უბრალოდ მოდის.
     if (helper.id === "dog" && isUnnamed) {
       return {
+        character: helper,
         label: "მოძებნე ქვა",
         description: `მოძებნე ქვა: ${nearItem.translation}`,
         onClick: () => gameRef.current.searchStone(nearId),
       };
     }
-    return { label: "მოდი აქ", onClick: () => gameRef.current.callHelper() };
+    return { character: helper, label: "მოდი აქ", onClick: () => gameRef.current.callHelper() };
   };
   const helperAction = findHelperAction();
 
@@ -220,6 +237,16 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
     gameRef.current.resume();
   };
 
+  const handleCloseRoof = () => {
+    setRoofing(null);
+    gameRef.current.resume();
+  };
+
+  const handleRoofDone = () => {
+    gameRef.current.finishRoof(roofing.id);
+    handleCloseRoof();
+  };
+
   const handleLeave = () => {
     const hasNothingToLose = found.length === 0 || isFinished;
     if (hasNothingToLose || window.confirm("ამ თამაშში დაწერილი სიტყვები დაიკარგება. აირჩევ სხვა ადგილს?")) onLeave();
@@ -269,7 +296,7 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
             {helpers.length > 1 && (
               <HelperChoice helpers={helpers} activeId={helperId} onChoose={handleChooseHelper} />
             )}
-            {helperAction && <ActionButton character={helper} {...helperAction} />}
+            {helperAction && <ActionButton {...helperAction} />}
             <ZoomButtons end={cameraEnd} onCloser={handleCloser} onFarther={handleFarther} />
           </>
         )}
@@ -296,6 +323,15 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
             readIds={read}
             foundIds={found}
             onClose={handleCloseMap}
+          />
+        )}
+
+        {roofing && (
+          <RoofDialog
+            building={roofing}
+            onCheck={(isDry) => playSound(isDry ? "success" : "error")}
+            onDone={handleRoofDone}
+            onClose={handleCloseRoof}
           />
         )}
 

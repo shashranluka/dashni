@@ -2,7 +2,10 @@ import { ART_SCALE, BASELINE } from "./sceneArt";
 import Steering from "./Steering";
 import { framesOf, HERO_VIEWS, SHEETS } from "./sheets";
 
+export const HERO_SPEED = 200;
 const BODY = { width: 26, height: 14 };
+// ამდენი პიქსელით გადაფარვა ჯერ კიდევ მხოლოდ შეხებაა.
+const TOUCH = 0.5;
 
 /**
  * Hero
@@ -55,6 +58,10 @@ class Hero {
     return this.sprite.displayHeight;
   }
 
+  get size() {
+    return SHEETS[this.id].size;
+  }
+
   walk({ x, y }, speed) {
     if (!x && !y) {
       this.stop();
@@ -65,10 +72,12 @@ class Hero {
     this.view = [x !== 0 && "side", y !== 0 && (y < 0 ? "up" : "down")].filter(Boolean).join("-");
     this.sprite.setFlipX(x < 0);
     this.scene.playStep(this.sprite, `${this.id}-walk-${this.view}`);
+    // ნელა მიმავალი ნაბიჯსაც ნელა დგამს.
+    this.sprite.anims.timeScale = speed / HERO_SPEED;
   }
 
   stop() {
-    this.sprite.setVelocity(0);
+    this.sprite.setVelocity(0).anims.timeScale = 1;
     this.scene.playIdle(this.sprite, `${this.id}-idle-${this.view}`);
   }
 
@@ -81,14 +90,32 @@ class Hero {
   place(spot) {
     this.view = HERO_VIEWS[0];
     this.sprite.setFlipX(false).body.reset(spot.x, spot.y);
+    this.spot = { x: spot.x, y: spot.y };
+  }
+
+  // ამ წერტილზე მდგომი რომელიმე დაბრკოლებაში აღმოჩნდებოდა.
+  isBlockedAt({ x, y }) {
+    const side = BODY.width / 2 - TOUCH;
+    return this.scene.obstacles.getChildren().some(
+      ({ body }) =>
+        body.enable &&
+        x + side > body.left &&
+        x - side < body.right &&
+        y - TOUCH > body.top &&
+        y - BODY.height + TOUCH < body.bottom,
+    );
   }
 
   // კადრის ბოლოს, როცა ახალ ადგილზეა. საზღვარს გადაცდენილს უახლოეს სავალ წერტილზე
-  // აბრუნებს: ირიბ კიდეს ასე მიუყვება.
+  // აბრუნებს: ირიბ კიდეს ასე მიუყვება. თუ იქ დაბრკოლებაა, წინა კადრის ადგილას რჩება, თორემ
+  // კიდე ცოტ-ცოტათი შიგ შეაგდებდა და გაღმა გაიყვანდა.
   settle(area) {
     if (area) {
-      const { x, y } = area.keep(this);
-      this.sprite.setPosition(x, y);
+      const kept = area.keep(this);
+      const isReturned = kept.x !== this.x || kept.y !== this.y;
+      const isPushedIn = isReturned && this.isBlockedAt(kept) && !this.isBlockedAt(this.spot);
+      this.spot = isPushedIn ? this.spot : kept;
+      this.sprite.setPosition(this.spot.x, this.spot.y);
     }
     // ვინც უფრო დაბლა დგას, ის უფრო ახლოსაა და წინ უნდა დაიხატოს.
     this.sprite.setDepth(this.y);

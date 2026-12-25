@@ -1,18 +1,14 @@
 import { holdInArms } from "./holdInArms";
 import { IS_CALM } from "./sceneArt";
 
-// სად დგას პერსონაჟი მოწველისას: ძროხის წერტილიდან.
-const MILKER = { x: -66, y: 26 };
-// რძის ორი ჭავლი ცურიდან კასრამდე.
-const STREAMS = [-34, -25];
-const STREAM = { top: -11, length: 14, time: 170, repeat: 5 };
+const STREAM = { time: 170, repeat: 5 };
 // სავსე კასრის თავზე რძის სიტყვა წერია, ამიტომ მისი სახელი ქვემოთ ჩადის.
 const LABEL_DROP = 40;
 
 /**
  * Barrel
- * კასრი: დევს, პერსონაჟს მიაქვს, ძროხასთან რძით ივსება და ფარდულში ისევ იცლება. ცარიელი და
- * სავსე ორი სხვადასხვა საგანია, თავისი სიტყვებით; item ისაა, რომელიც ახლა ჩანს.
+ * კასრი: დევს, პერსონაჟს მიაქვს, ძროხასთან ან ცხვართან რძით ივსება და მერე ისევ იცლება. ცარიელი
+ * და სავსე ორი სხვადასხვა საგანია; item ისაა, რომელიც ახლა ჩანს. ცარიელს მთაში სიტყვა არ აწერია.
  */
 class Barrel {
   constructor(scene, empty, full) {
@@ -22,12 +18,14 @@ class Barrel {
     this.item = empty;
     this.isCarried = false;
     this.isFilling = false;
+    // მოსაწველთან დგას და ჯერ სავსე არ არის.
+    this.isStanding = false;
     this.isUsed = false;
   }
 
   /** შეუძლია თუ არა პერსონაჟს მისი აღება. */
   canTake(id) {
-    return this.item.id === id && !this.isCarried && !this.isFilling && !this.isUsed;
+    return this.item.id === id && !this.isCarried && !this.isFilling && !this.isStanding && !this.isUsed;
   }
 
   carries(id) {
@@ -37,7 +35,7 @@ class Barrel {
   take() {
     this.isCarried = true;
     this.item.obstacle.body.enable = false;
-    [this.empty, this.full].forEach(({ label }) => label.setVisible(false));
+    [this.empty, this.full].forEach(({ label }) => label?.setVisible(false));
   }
 
   // კადრის ბოლოს: პერსონაჟი უკვე ახალ ადგილზეა.
@@ -46,33 +44,40 @@ class Barrel {
   }
 
   /**
-   * @param {object} cow
-   * @param {() => void} onFull
+   * @param {object} animal
+   * @param {{ milker: { x: number, y: number }, streams: number[], top: number, length: number }} pose -
+   *   ცხოველის წერტილიდან: სად დგას მწველავი და სად ჩამოდის რძის ჭავლები ცურიდან კასრამდე
+   * @param {() => void} onDone
+   * @param {boolean} isEnough - კასრი ამით ივსება
    */
-  milk(cow, onFull) {
+  milk(animal, { milker, streams, top, length }, onDone, isEnough = true) {
     const { scene, empty, full: spot } = this;
     this.isCarried = false;
     this.isFilling = true;
     scene.moveItem(empty, spot);
-    empty.label.setY(spot.y + LABEL_DROP).setVisible(true);
-    scene.hero.place({ x: cow.x + MILKER.x, y: cow.y + MILKER.y });
+    empty.label?.setY(spot.y + LABEL_DROP).setVisible(true);
+    scene.hero.place({ x: animal.x + milker.x, y: animal.y + milker.y });
     scene.hero.view = "side";
+    scene.hero.sprite.setFlipX(false);
 
     // ცარიელი კასრის ნაცვლად იმავე ადგილას სავსე ჩანს.
     const fill = () => {
-      empty.picture.setVisible(false);
-      this.item = this.full;
       this.isFilling = false;
-      onFull();
+      this.isStanding = !isEnough;
+      if (isEnough) {
+        empty.picture.setVisible(false);
+        this.item = this.full;
+      }
+      onDone();
     };
     if (IS_CALM) {
       fill();
       return;
     }
-    const { top, length, time, repeat } = STREAM;
-    STREAMS.forEach((x, index) => {
+    const { time, repeat } = STREAM;
+    streams.forEach((x, index) => {
       const stream = scene.add
-        .rectangle(cow.x + x, cow.y + top, 2.5, length, 0xffffff)
+        .rectangle(animal.x + x, animal.y + top, 2.5, length, 0xffffff)
         .setOrigin(0.5, 0)
         .setDepth(spot.y + 0.5)
         .setScale(1, 0);
@@ -86,7 +91,7 @@ class Barrel {
         onComplete: () => {
           stream.destroy();
           // მეორე ჭავლი ბოლოს წყდება.
-          if (index === STREAMS.length - 1) fill();
+          if (index === streams.length - 1) fill();
         },
       });
     });
@@ -101,7 +106,7 @@ class Barrel {
     full.picture.setVisible(false);
     scene.moveItem(empty, spot);
     empty.picture.setVisible(true);
-    empty.label.setVisible(true);
+    empty.label?.setVisible(true);
   }
 }
 

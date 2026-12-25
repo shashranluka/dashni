@@ -1,34 +1,43 @@
 import Phaser from "phaser";
+import { isBridgeMended, rememberBridge } from "./bridgeMemory";
 import BridgeWork from "./BridgeWork";
 import Building from "./Building";
+import Carpentry from "./Carpentry";
+import Cheesery from "./Cheesery";
 import DairyWork from "./DairyWork";
 import Flock from "./Flock";
 import FollowCamera from "./FollowCamera";
 import Helper from "./Helper";
 import { HELPERS } from "./helpers";
-import Hero from "./Hero";
+import Hero, { HERO_SPEED } from "./Hero";
 import HorseRide from "./HorseRide";
 import Inscription from "./Inscription";
+import Rain from "./Rain";
 import { ART, groundPart, SHEET_ART } from "./villageArt";
 import { createPathField } from "./pathField";
 import { pickStoneSpots } from "./regions";
+import Reins from "./Reins";
+import RoadClearing from "./RoadClearing";
 import { ART_SCALE, BASELINE, CLOUD_DEPTH, FONT, IS_CALM, LABEL_DEPTH } from "./sceneArt";
 import { createMoves, framesOf, SHEETS } from "./sheets";
+import Slating from "./Slating";
 import Steering from "./Steering";
+import TeamBridge from "./TeamBridge";
+import Tow from "./Tow";
+import Woodcutter from "./Woodcutter";
 
 const GROUND_SCALE = 1.5;
 
-const HERO_SPEED = 200;
 const RIDE_SPEED = 400;
-// ცხენს მორი მძიმედ მიაქვს.
+// ცხენს მორი ან ძელები მძიმედ მიაქვს.
 const PULL_SPEED = 260;
-// პერსონაჟის თავამდე სიმაღლე, როცა ცხენზე ზის.
-const RIDER_HEIGHT = 138;
 
 // რამდენ პიქსელზე უნდა მიუახლოვდეს პერსონაჟი საგანს, რომ სიტყვა წააწეროს,
 // კარს, რომ გაიაროს, და ქვას, რომ წარწერა დაინახოს.
 const MEET_DISTANCE = 24;
 
+// ამ მანძილიდან სწვდება პერსონაჟი ცხენის აღვირს.
+const REINS_REACH = 125;
 const STILL = { x: 0, y: 0 };
 
 const STONE_BODY = { width: 50, height: 16 };
@@ -55,6 +64,9 @@ class PlaceScene extends Phaser.Scene {
       hero.id,
       "stone",
       ...items.flatMap(({ id, brokenImage = id, extraImages = [] }) => [id, brokenImage, ...extraImages]),
+      ...[...items, ...jobs].flatMap(({ cleared, mendedImage, partner }) =>
+        [cleared?.image, mendedImage, partner?.id].filter(Boolean),
+      ),
       ...places.flatMap(({ scenery }) => scenery.map(({ image }) => image)),
       ...jobs.flatMap(({ id, image = id, extraImages = [] }) => [image, ...extraImages]),
     ];
@@ -67,10 +79,13 @@ class PlaceScene extends Phaser.Scene {
     createMoves(this, ART_SCALE);
     this.readIds = new Set();
     // რაც უკვე მოხდა: საგნები, რომლებსაც სახელი აწერია, და საქმეები, რომლებიც დასრულდა:
-    // milking, ძროხის მოწველა, churning, რძის დღვება, felling, ხის მოჭრა, herding, ცხვრების
-    // შერეკვა, quarrying, ქვის მომტვრევა, და site, tower, lowtower, სახლისა და კოშკების აშენება.
+    // milking, მოწველა, churning, რძის დღვება, cheesemaking, ყველის ამოყვანა, herding, ცხვრების
+    // შერეკვა, quarrying, ქვის მომტვრევა, clearing, ზვავის გაწმენდა, pass, უღელტეხილის გახსნა,
+    // bridge-mended და lowbridge-mended, ხიდების შეკეთება, და იმის id, რაც მოიჭრა, დაითალა ან
+    // აშენდა: timber, beams1, walls, battens, site.
     this.done = new Set();
     this.nearId = null;
+    this.nearAction = null;
 
     const { size, view, scenery, walls = [], signs = [], items, jobs = [], doors, stoneSpots } = this.place;
 
@@ -103,12 +118,33 @@ class PlaceScene extends Phaser.Scene {
     this.helper = null;
     const horse = this.helpers.find(({ id }) => id === "horse");
     this.horse = horse ? new HorseRide(this, horse) : null;
+    this.tow = horse ? new Tow(this) : null;
+    this.reins = horse ? new Reins(this, this.horse) : null;
+    this.reinsState = null;
+    const building = this.find("site") ? new Building(this) : null;
+    this.slating = building ? new Slating(this, building) : null;
+    const flock = this.find("fold") ? new Flock(this) : null;
+    const cheesery = this.find("cheesery") ? new Cheesery(this, flock) : null;
     this.works = [
       ...(this.find("barn") ? [new DairyWork(this)] : []),
-      ...(this.find("bridge") ? [new BridgeWork(this)] : []),
-      ...(this.find("fold") ? [new Flock(this)] : []),
-      ...(this.find("site") ? [new Building(this)] : []),
+      ...(this.find("axe") ? [new Woodcutter(this)] : []),
+      ...[...this.items, ...this.jobs]
+        .filter(({ needs }) => needs)
+        .map((bridge) => (bridge.partner ? new TeamBridge(this, bridge) : new BridgeWork(this, bridge))),
+      ...(flock ? [flock] : []),
+      ...(this.find("rain") ? [new Rain(this)] : []),
+      ...(building
+        ? [
+            building,
+            new Carpentry(this, building, cheesery),
+            this.slating,
+            cheesery,
+            new RoadClearing(this, building.hammer),
+          ]
+        : []),
     ];
+
+    if (this.find("bridge")?.isRemembered && isBridgeMended()) this.openRoad();
 
     this.physics.world.setBounds(0, 0, size.width, size.height);
     this.camera = new FollowCamera(this.cameras.main, this.hero, this.place, this.pixelRatio, this.cameraChoice);
@@ -118,11 +154,20 @@ class PlaceScene extends Phaser.Scene {
       this.hero.settle(this.place.area);
       this.helper?.settle();
       this.horse?.update();
-      this.works.forEach((work) => work.settle());
-      this.camera.update(this.helper?.isWatched && !this.helper.isRidden ? this.helper.item : null);
+      this.tow?.settle();
+      this.works.forEach((work) => work.settle?.());
+      this.reins?.settle();
+      this.camera.update(this.companion());
     });
 
     this.callbacks.onReady();
+  }
+
+  // ვის უყურებს კამერა პერსონაჟთან ერთად; null, თუ არავის.
+  companion() {
+    const partner = this.works.map(({ watched }) => watched).find(Boolean);
+    if (partner) return partner;
+    return this.helper?.isWatched && !this.helper.isRidden ? this.helper.item : null;
   }
 
   /** საგანი ან საქმე; undefined, თუ ამ ადგილას არ არის. */
@@ -159,6 +204,7 @@ class PlaceScene extends Phaser.Scene {
   addThing(image, thing) {
     if (thing.body) this.addObstacle(thing);
     const picture = this.addPicture(image, thing);
+    if (SHEETS[image]) this.playIdle(picture, `${image}-idle`);
     if (thing.drift) this.drift(picture, thing);
   }
 
@@ -194,8 +240,16 @@ class PlaceScene extends Phaser.Scene {
     const marker = this.addBubble(item.x, top - 20, question);
 
     // წაწერილი სიტყვა საგნის თავზე რჩება, რომ მოთამაშემ კიდევ დაინახოს.
-    const label = this.add
-      .text(item.x, this.labelY(item, picture), item.word, {
+    const label = this.addLabel(item.x, this.labelY(item, picture), item.word);
+
+    const added = { ...item, picture, obstacle, marker, label };
+    this.hideUntilNeeded(added);
+    return added;
+  }
+
+  addLabel(x, y, text) {
+    return this.add
+      .text(x, y, text, {
         fontFamily: FONT,
         fontSize: "24px",
         color: "#ffffff",
@@ -207,10 +261,6 @@ class PlaceScene extends Phaser.Scene {
       .setOrigin(0.5, 1)
       .setDepth(LABEL_DEPTH)
       .setVisible(false);
-
-    const added = { ...item, picture, obstacle, marker, label };
-    this.hideUntilNeeded(added);
-    return added;
   }
 
   addJob(job) {
@@ -261,6 +311,7 @@ class PlaceScene extends Phaser.Scene {
     this.hero.walk(this.wantedDirection(), this.heroSpeed());
     this.checkStones();
     this.checkGoals();
+    if (this.horse) this.checkReins();
   }
 
   // პერსონაჟი ცულს ან უროს იქნევს და ადგილიდან ვერ დაიძვრის.
@@ -268,15 +319,27 @@ class PlaceScene extends Phaser.Scene {
     return this.works.some((work) => work.isBusy);
   }
 
+  get hasFreeHands() {
+    return this.works.every(({ hasFreeHands = true }) => hasFreeHands);
+  }
+
+  /** ხელში სხვა საქმის ტვირთი უჭირავს. */
+  hasOtherLoad(work) {
+    return this.works.some((other) => other !== work && other.hasFreeHands === false);
+  }
+
   heroSpeed() {
-    if (!this.horse?.isRidden) return HERO_SPEED;
-    return this.works.some(({ isPulling }) => isPulling) ? PULL_SPEED : RIDE_SPEED;
+    // მძიმე ტვირთით ხელში პერსონაჟი უფრო ნელა დადის.
+    if (!this.horse?.isRidden) return HERO_SPEED * Math.min(...this.works.map(({ pace = 1 }) => pace), 1);
+    return this.tow.load ? PULL_SPEED : RIDE_SPEED;
   }
 
   // საით მიდის პერსონაჟი. თუ დამხმარე ცხენზე ზის, მას ცხენის მართვაც მიჰყავს.
   wantedDirection() {
-    if (this.isBusy) return STILL;
     const direction = this.hero.steering.direction();
+    const guided = this.works.map((work) => work.steer?.(direction)).find(Boolean);
+    if (guided) return guided;
+    if (this.isBusy) return STILL;
     const isStill = !direction.x && !direction.y;
     return isStill && this.helper?.isRidden ? this.helperSteering.direction() : direction;
   }
@@ -299,12 +362,16 @@ class PlaceScene extends Phaser.Scene {
   // წარწერა მხოლოდ მანამ ჩანს, სანამ ქვასთან ვდგავართ: სიტყვა უნდა დაიმახსოვროს.
   checkStones() {
     const { hero } = this;
-    const stone = this.stones.find((candidate) => hero.distanceTo(candidate) < MEET_DISTANCE);
+    const gapTo = (stone) => Math.hypot(stone.x - hero.x, stone.y - hero.y);
+    // თუ ორი ქვა ახლოსაა, უახლოესის წარწერა ჩანს.
+    const [stone] = this.stones
+      .filter((candidate) => hero.distanceTo(candidate) < MEET_DISTANCE)
+      .sort((a, b) => gapTo(a) - gapTo(b));
     if (!stone) {
       this.inscription.hide();
       return;
     }
-    const head = hero.y - (this.horse?.isRidden ? RIDER_HEIGHT : hero.height);
+    const head = hero.y - (this.horse?.isRidden ? this.horse.height : hero.height);
     this.inscription.show(stone.word, stone.x, Math.min(stone.y - stone.picture.displayHeight, head));
     this.readStone(stone.id);
     this.helper?.endSearch(stone.id);
@@ -329,7 +396,7 @@ class PlaceScene extends Phaser.Scene {
       this.goals.find((goal) => this.isWaiting(goal) && isClose(goal)) ??
       able.find(({ id }) => id !== "horse") ??
       able[0];
-    this.setNear(near ? near.id : null);
+    this.setNear(near ? near.id : null, near && (this.workOn(near.id)?.actionOf?.(near.id) ?? near.action));
   }
 
   isWaiting({ id, requires }) {
@@ -339,8 +406,8 @@ class PlaceScene extends Phaser.Scene {
   // ცხენზე მჯდომი მხოლოდ ჩამოხტომას ახერხებს.
   canAct({ id, action }) {
     if (!action) return false;
-    if (id === "horse") return this.done.has(id) && !this.horse.isRidden;
-    return Boolean(this.workOn(id));
+    if (this.workOn(id)) return true;
+    return id === "horse" && this.done.has(id) && !this.horse.isRidden && !this.horse.isHeld;
   }
 
   // საქმე, რომელშიც ამ საგანთან ახლა რაღაცის გაკეთება შეიძლება.
@@ -348,10 +415,11 @@ class PlaceScene extends Phaser.Scene {
     return this.works.find((work) => work.canAct?.(id));
   }
 
-  /** რასაც პერსონაჟი აკეთებს: ცხენზე ჯდება, კასრს იღებს, ხეს ჭრის. */
+  /** რასაც პერსონაჟი აკეთებს: კასრს იღებს, ხეს ჭრის ან, თუ სხვა საქმე არ აქვს, ცხენზე ჯდება. */
   act(id) {
-    if (id === "horse") this.horse.mount();
-    else this.workOn(id).act(id);
+    const work = this.workOn(id);
+    if (work) work.act(id);
+    else this.horse.mount();
   }
 
   // საქმე დასრულდა: ჩნდება ის, რაც მას ელოდებოდა.
@@ -364,6 +432,17 @@ class PlaceScene extends Phaser.Scene {
       if (IS_CALM) return;
       this.tweens.add({ targets: picture, scale: 1.25 / ART_SCALE, duration: 160, ease: "Sine.easeOut", yoyo: true });
     });
+    this.works.forEach((work) => work.finished?.(job));
+  }
+
+  /** სახურავზე სიპი ქვები სწორად დაეწყო. */
+  finishRoof(id) {
+    this.slating.finishRoof(id);
+  }
+
+  /** მეორე ნაპირიდან გოგო აკეთებს თავის საქმეს. */
+  actPartner() {
+    this.workOn(this.nearId)?.actPartner?.();
   }
 
   dismount() {
@@ -380,27 +459,56 @@ class PlaceScene extends Phaser.Scene {
     this.helper.come();
   }
 
+  /** ცხენს აღვირს ჰკიდებს ან უშვებს. */
+  toggleReins() {
+    const { helper } = this.horse;
+    if (helper.isLed) helper.letGo();
+    else helper.lead();
+  }
+
+  // busy: ცხენს ტვირთი უჭირავს; led: აღვირით მიჰყავს; near: შეუძლია მოჰკიდოს; null: შორსაა.
+  checkReins() {
+    const { hasFreeHands, hero, horse } = this;
+    const { helper } = horse;
+    if (helper.isLed && !hasFreeHands) helper.letGo();
+    const findState = () => {
+      if (helper.isHeld) return "busy";
+      if (helper.isLed) return "led";
+      const isNear = Math.hypot(horse.spot.x - hero.x, horse.spot.y - hero.y) < REINS_REACH;
+      return isNear && hasFreeHands && !helper.isRidden && !this.isBusy ? "near" : null;
+    };
+    const state = findState();
+    if (state === this.reinsState) return;
+    this.reinsState = state;
+    this.callbacks.onReins(state);
+  }
+
   /** დამხმარე პერსონაჟს იმ ქვასთან მიჰყავს, რომელზეც ამ საგნის სიტყვა წერია. */
   searchStone(itemId) {
     this.helper.search(this.stones.find(({ id }) => id === itemId));
   }
 
-  /** სად არის ახლა ყველაფერი: რუკისთვის. რაც ჯერ არ გამოჩენილა ან საპოვნელია, იქ არ ხვდება. */
+  /**
+   * სად არის ახლა ყველაფერი: რუკისთვის. რაც ჯერ არ გამოჩენილა ან საპოვნელია, იქ არ ხვდება.
+   * size: ხიდი რუკაზეც ნამდვილი ზომისაა, რომ ნაპირებს სწვდებოდეს.
+   */
   survey() {
     const isShown = ({ isHidden, picture }) => !isHidden && picture.visible;
     const spotOf = ({ id, x, y }) => ({ id, x, y });
+    const sizeOf = ({ picture }) => ({ width: picture.displayWidth, height: picture.displayHeight });
     return {
       hero: spotOf(this.hero),
       items: this.items.filter(isShown).map(spotOf),
-      jobs: this.jobs.filter(isShown).map((job) => ({ ...spotOf(job), image: job.image ?? job.id })),
+      jobs: this.jobs.filter(isShown).map((job) => ({ ...spotOf(job), image: job.image ?? job.id, size: job.isFlat && sizeOf(job) })),
       stones: this.stones.map(spotOf),
     };
   }
 
-  setNear(id) {
-    if (id === this.nearId) return;
+  setNear(id, action = null) {
+    if (id === this.nearId && action === this.nearAction) return;
     this.nearId = id;
-    this.callbacks.onNear(id);
+    this.nearAction = action;
+    this.callbacks.onNear(id, action, Boolean(this.workOn(id)?.isForPartner?.(id)));
   }
 
   releaseKeys() {
@@ -447,14 +555,36 @@ class PlaceScene extends Phaser.Scene {
 
     const fallen = this.items.find(({ requires }) => requires === id);
     if (fallen) this.dropItem(fallen);
-    this.works.forEach((work) => work.named(id));
+    this.works.forEach((work) => work.named?.(id));
     // დამხმარე პერსონაჟს გზას აღარ უღობავს.
     if (this.helpers.some((helper) => helper.id === id)) item.obstacle.body.enable = false;
   }
 
-  repair({ id, picture, obstacle }) {
-    picture.setTexture(id);
-    obstacle.body.enable = false;
+  /** ნახატი იცვლება: ხე მოიჭრა ან შენობას რაღაც მიემატა. */
+  redraw(thing, image) {
+    thing.image = image;
+    thing.picture.setTexture(image);
+  }
+
+  repair(bridge) {
+    this.redraw(bridge, bridge.mendedImage);
+    bridge.obstacle.body.enable = false;
+    if (bridge.isRemembered) rememberBridge();
+  }
+
+  /** გზიდან აიღო: რაც დარჩა, გზისპირასაა და გავლას აღარ უშლის. */
+  clearAway(thing) {
+    const { image, isFlat, x = thing.x, y = thing.y } = thing.cleared;
+    this.redraw(thing, image);
+    this.moveItem(thing, { x, y });
+    if (isFlat) thing.picture.setDepth(0);
+    thing.obstacle.body.enable = false;
+  }
+
+  // ბარი მას მერე, რაც ბიჭი უღელტეხილით ჩამოვიდა და ხიდი შეაკეთა.
+  openRoad() {
+    this.repair(this.find("bridge"));
+    this.jobs.filter(({ cleared }) => cleared).forEach((thing) => this.clearAway(thing));
   }
 
   // ვაშლი ხიდან ვარდება და მიგორავს. დაბრკოლება არ ხდება: პერსონაჟი შეიძლება

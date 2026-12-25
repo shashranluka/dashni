@@ -1,3 +1,5 @@
+import { BASELINE } from "./sceneArt";
+
 // მოძრავი ნახატები. თითოეულის SVG კადრების ბადეა: 0 კადრი უძრავად მდგომია
 // (ის ჩანს რუკაზეც), დანარჩენი მოძრაობისაა.
 
@@ -37,7 +39,9 @@ const riderView = (turn) => HERO_VIEWS.indexOf(turn.slice(1) || "side");
 export const riderFrame = (turn) => riderView(turn) * HERO_COLUMNS;
 export const riderLegsFrame = (turn) => HERO_VIEWS.length * HERO_COLUMNS + riderView(turn);
 // ამდენი წერტილით მაღლაა ფეხები თავის კადრში დახატული, თორემ ჩექმები არ ჩაეტეოდა.
-export const LEGS_RAISED = 24;
+const LEGS_RAISED = 24;
+/** ფეხების კადრის ის წერტილი, რომელიც მდგომი პერსონაჟის ფეხებს ემთხვევა: სიმაღლის ნაწილი. */
+export const LEGS_BASELINE = BASELINE - LEGS_RAISED / 88;
 
 // ერთი და იგივე მოძრაობა ხუთივე ხედისთვის. count — რამდენი კადრია თითო ხედში.
 const inEveryTurn = (count, moves) =>
@@ -62,9 +66,12 @@ const heroMoves = Object.fromEntries(
   }),
 );
 
+// size: რამდენჯერ დიდია პერსონაჟის ნახატი. ხელების, ზურგისა და უნაგირის წერტილები 1-ისთვისაა.
+const createHero = (size) => ({ size, width: 64 * size, height: 88 * size, moves: heroMoves });
+
 export const SHEETS = {
-  girl: { width: 64, height: 88, moves: heroMoves },
-  boy: { width: 64, height: 88, moves: heroMoves },
+  girl: createHero(1),
+  boy: createHero(1.25),
   horse: {
     width: 170,
     height: 128,
@@ -95,8 +102,8 @@ export const SHEETS = {
     },
   },
   bear: {
-    width: 172,
-    height: 108,
+    width: 103,
+    height: 65,
     moves: {
       // სუნთქავს, მიწას ყნოსავს და თავს მაღლა სწევს
       idle: [

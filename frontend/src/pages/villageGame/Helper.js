@@ -1,8 +1,9 @@
 import { turnTo } from "./sheets";
 
-// დავალებები, რომლებსაც თავისით ასრულებს. მართვა ორივეს აჩერებს.
+// დავალებები, რომლებსაც თავისით ასრულებს. მართვა სამივეს აჩერებს.
 const COME = "come";
 const SEARCH = "search";
+const LEAD = "lead";
 
 const MAX_SPEED = 480;
 // ამაზე შორიდან პერსონაჟთან გზით მოდის და ხეებს, ქვებსა და მდინარეს უვლის. ახლოს უკვე
@@ -16,6 +17,8 @@ const WAY_STEPS = 7;
 const LEAD_STEPS = 11;
 // ამ მანძილზე უკვე მოსულია, თუნდაც პერსონაჟი მიდიოდეს.
 const ARRIVED = 50;
+// აღვირით მიმავალი პერსონაჟს ამ მანძილზე მიჰყვება.
+const REIN = 70;
 
 // ადგილიდან მაშინ იძვრის, როცა მიზანი RUN_FROM-ზე შორსაა, და STOP_AT-თან ჩერდება.
 // ეს ზღვრები რომ ერთი იყოს, მიზანთან მისული შეკრთებოდა ხოლმე.
@@ -46,6 +49,8 @@ class Helper {
     this.steering = steering;
     // ცხენზე ზის პერსონაჟი: ამ დროს მას HorseRide ხატავს.
     this.isRidden = false;
+    // ცხენს მორი უჭირავს: თვითონ არსად მიდის, სანამ არ გაუშვებს.
+    this.isHeld = false;
     this.isSteered = false;
     this.isRunning = false;
     // კამერა მასაც უყურებს: მართვის დაწყებიდან მანამ, სანამ პერსონაჟი თავის გზაზე არ წავა.
@@ -88,6 +93,19 @@ class Helper {
     this.start(COME);
   }
 
+  /** პერსონაჟს ცხენი აღვირით მიჰყავს. */
+  lead() {
+    this.start(LEAD);
+  }
+
+  letGo() {
+    if (this.isLed) this.task = null;
+  }
+
+  get isLed() {
+    return this.task === LEAD;
+  }
+
   /** პერსონაჟს ქვასთან მიუძღვის. */
   search(stone) {
     this.start(SEARCH);
@@ -109,7 +127,7 @@ class Helper {
   update(delta) {
     this.feet.body.velocity.set(0);
     this.isSteered = false;
-    if (this.isRidden) return;
+    if (this.isRidden || this.isHeld) return;
 
     const { hero, camera } = this.scene;
     const wanted = this.steering.direction();
@@ -140,6 +158,7 @@ class Helper {
     const { hero } = this.scene;
     if (!this.task) return this.item;
     if (!this.isNearHero()) return this.stepToHero();
+    if (this.isLed) return this.behindHero();
     return (this.task === SEARCH && this.wayToStone(hero, LEAD_STEPS)) || this.besideHero();
   }
 
@@ -160,6 +179,14 @@ class Helper {
     }
     const step = this.wayToMeeting(item, WAY_STEPS);
     return step ? { ...step, isPassing: true } : { x, y };
+  }
+
+  // აღვირის სიგრძეზე, საიდანაც მიჰყვება. სანამ აღვირი მოშვებულია, დგას.
+  behindHero() {
+    const { hero } = this.scene;
+    const { x, y } = this.item;
+    const part = REIN / Math.max(gapBetween(this.item, hero), REIN);
+    return { x: hero.x + (x - hero.x) * part, y: hero.y + (y - hero.y) * part };
   }
 
   // პერსონაჟის გვერდით, იმ მხარეს, საიდანაც მოდის. თუ იქ სახლი ან ხე დგას, მეორე მხარეს.

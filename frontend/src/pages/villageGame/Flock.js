@@ -5,6 +5,8 @@ import Sheep from "./Sheep";
 // სადგომის წერტილიდან: სადამდე მიჰყავს ცხვარი ძაღლს, სად გადის ჭიშკარში და სად დგება შიგნით.
 const DOORSTEP = { x: 5, y: 36, body: { width: 26, height: 14 } };
 const GATE = { x: 5, y: -6 };
+// სადამდე გამოდის მოსაწველად.
+const OUTSIDE = { x: 5, y: 36 };
 const PLACES = [{ x: -92, y: -58 }, { x: 90, y: -56 }, { x: 0, y: -64 }, { x: -54, y: -14 }, { x: 50, y: -14 }];
 // რამდენ ხანს უყურებს მოთამაშე სავსე სადგომს, სანამ თამაში დასრულდება (მილიწამი).
 const ADMIRE_TIME = 1200;
@@ -14,7 +16,8 @@ const move = ({ x, y }, by) => ({ x: x + by.x, y: y + by.y });
 /**
  * Flock
  * ცხვრები თავიდან გაფანტულები არიან. როცა მათაც, სადგომსაც და ძაღლსაც სახელი აწერია,
- * ძაღლი მათ კრებს და სადგომში ერეკება. ბოლოს შესვლისას ჭიშკარი იკეტება.
+ * ძაღლი მათ კრებს და სადგომში ერეკება. ბოლოს შესვლისას ჭიშკარი იკეტება. მერე სათითაოდ
+ * მოსაწველად გამოდიან.
  */
 class Flock {
   constructor(scene) {
@@ -59,15 +62,31 @@ class Flock {
       if (sheep.isRunning && sheep.isAt(this.doorstep)) this.letIn(sheep);
     });
     if (outside.some(({ isRunning }) => isRunning)) this.hint.hide();
-    this.sheep.filter(({ isOutside, isHome }) => !isOutside && !isHome).forEach((sheep) => {
-      sheep.walkIn(delta);
+    this.sheep.filter(({ isOutside, isHome }) => !isOutside && !isHome).forEach((sheep) => sheep.walkIn(delta));
+  }
+
+  letIn(sheep) {
+    sheep.place = PLACES[this.sheep.filter(({ isOutside }) => !isOutside).length];
+    this.sendHome(sheep, () => {
       if (this.sheep.every(({ isHome }) => isHome)) this.close();
     });
   }
 
-  letIn(sheep) {
-    const place = PLACES[this.sheep.filter(({ isOutside }) => !isOutside).length];
-    sheep.goIn(move(this.fold, GATE), move(this.fold, place));
+  sendHome(sheep, onArrive) {
+    sheep.follow([move(this.fold, GATE), move(this.fold, sheep.place)], onArrive);
+  }
+
+  /** @param {(item: object) => void} onOut */
+  bringOut(sheep, onOut) {
+    this.front.setTexture("foldopen");
+    sheep.follow([move(this.fold, GATE), move(this.fold, OUTSIDE)], () => {
+      sheep.item.picture.setFlipX(false);
+      onOut(sheep.item);
+    });
+  }
+
+  takeBack(sheep) {
+    this.sendHome(sheep, () => this.front.setTexture("foldclosed"));
   }
 
   close() {
