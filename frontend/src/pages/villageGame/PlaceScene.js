@@ -18,6 +18,7 @@ import { createPathField } from "./pathField";
 import { pickStoneSpots } from "./regions";
 import Reins from "./Reins";
 import RoadClearing from "./RoadClearing";
+import RugWork from "./RugWork";
 import { ART_SCALE, BASELINE, CLOUD_DEPTH, FONT, IS_CALM, LABEL_DEPTH } from "./sceneArt";
 import { createMoves, framesOf, SHEETS } from "./sheets";
 import Slating from "./Slating";
@@ -81,8 +82,8 @@ class PlaceScene extends Phaser.Scene {
     // რაც უკვე მოხდა: საგნები, რომლებსაც სახელი აწერია, და საქმეები, რომლებიც დასრულდა:
     // milking, მოწველა, churning, რძის დღვება, cheesemaking, ყველის ამოყვანა, herding, ცხვრების
     // შერეკვა, quarrying, ქვის მომტვრევა, clearing, ზვავის გაწმენდა, pass, უღელტეხილის გახსნა,
-    // bridge-mended და lowbridge-mended, ხიდების შეკეთება, და იმის id, რაც მოიჭრა, დაითალა ან
-    // აშენდა: timber, beams1, walls, battens, site.
+    // bridge-mended და lowbridge-mended, ხიდების შეკეთება, unravelling, ფარდაგის დარღვევა, და იმის
+    // id, რაც მოიჭრა, დაითალა ან აშენდა: timber, beams1, walls, battens, site.
     this.done = new Set();
     this.nearId = null;
     this.nearAction = null;
@@ -123,6 +124,7 @@ class PlaceScene extends Phaser.Scene {
     this.reinsState = null;
     const building = this.find("site") ? new Building(this) : null;
     this.slating = building ? new Slating(this, building) : null;
+    this.rugWork = this.find("rug") ? new RugWork(this) : null;
     const flock = this.find("fold") ? new Flock(this) : null;
     const cheesery = this.find("cheesery") ? new Cheesery(this, flock) : null;
     this.works = [
@@ -133,6 +135,7 @@ class PlaceScene extends Phaser.Scene {
         .map((bridge) => (bridge.partner ? new TeamBridge(this, bridge) : new BridgeWork(this, bridge))),
       ...(flock ? [flock] : []),
       ...(this.find("rain") ? [new Rain(this)] : []),
+      ...(this.rugWork ? [this.rugWork] : []),
       ...(building
         ? [
             building,
@@ -438,6 +441,11 @@ class PlaceScene extends Phaser.Scene {
   /** სახურავზე სიპი ქვები სწორად დაეწყო. */
   finishRoof(id) {
     this.slating.finishRoof(id);
+  }
+
+  /** ფარდაგი ბოლომდე დაირღვა. */
+  finishRug() {
+    this.rugWork.complete();
   }
 
   /** მეორე ნაპირიდან გოგო აკეთებს თავის საქმეს. */

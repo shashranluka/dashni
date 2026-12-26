@@ -9,6 +9,7 @@ import { PARTNER } from "./heroes";
 import MapButton from "./MapButton";
 import MapDialog from "./MapDialog";
 import RoofDialog from "./RoofDialog";
+import RugDialog from "./RugDialog";
 import { MAP_KEY } from "./mapKey";
 import Stick from "./Stick";
 import { FULL_KEY } from "./useFullScreen";
@@ -27,7 +28,7 @@ const playSound = (name) => {
  * თავიდან იქმნება, ამიტომ აქ არაფრის უკან დაბრუნება არ სჭირდება.
  */
 function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
-  const { hero, items, doors, chores, extras, places } = region;
+  const { hero, items, doors, chores, extras, extrasNote, places } = region;
   const stageRef = useRef(null);
   const gameRef = useRef(null);
   const [status, setStatus] = useState("loading");
@@ -46,6 +47,8 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
   const [mapSpots, setMapSpots] = useState(null);
   // რომელ შენობას ხურავს ახლა სიპი ქვით; null, თუ არცერთს.
   const [roofing, setRoofing] = useState(null);
+  // ფარდაგის დარღვევის ფანჯარა ღიაა.
+  const [isUnravelling, setIsUnravelling] = useState(false);
   const [question, setQuestion] = useState(null);
   const [way, setWay] = useState("pick");
   const [found, setFound] = useState([]);
@@ -74,6 +77,10 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
             gameRef.current.pause();
             setRoofing(building);
           },
+          onRug: () => {
+            gameRef.current.pause();
+            setIsUnravelling(true);
+          },
           onRide: setIsRiding,
           onReins: setReins,
           onCameraEnd: setCameraEnd,
@@ -97,7 +104,7 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
   const isFinished = found.length === items.length && chores.every((job) => finishedJobs.includes(job));
   const canStay = extras.some((job) => !finishedJobs.includes(job));
   const hasResult = isFinished && !question && !(isStaying && canStay);
-  const hasDialog = Boolean(question || mapSpots || roofing || hasResult);
+  const hasDialog = Boolean(question || mapSpots || roofing || isUnravelling || hasResult);
   const isPlaying = status === "ready" && !hasDialog;
   // სახლში დამხმარე არ შედის.
   const helpers = HELPERS.filter(({ id }) => found.includes(id) && place.items.some((item) => item.id === id));
@@ -247,6 +254,16 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
     handleCloseRoof();
   };
 
+  const handleCloseRug = () => {
+    setIsUnravelling(false);
+    gameRef.current.resume();
+  };
+
+  const handleRugDone = () => {
+    gameRef.current.finishRug();
+    handleCloseRug();
+  };
+
   const handleLeave = () => {
     const hasNothingToLose = found.length === 0 || isFinished;
     if (hasNothingToLose || window.confirm("ამ თამაშში დაწერილი სიტყვები დაიკარგება. აირჩევ სხვა ადგილს?")) onLeave();
@@ -335,6 +352,8 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
           />
         )}
 
+        {isUnravelling && <RugDialog onSound={playSound} onDone={handleRugDone} onClose={handleCloseRug} />}
+
         {question && (
           <WriteDialog
             region={region}
@@ -361,7 +380,7 @@ function GameRound({ region, isFull, onToggleFull, onPlayAgain, onLeave }) {
               <p className="village-game__feedback">
                 პირველივე ცდაზე დაწერე: {items.length - missed.length}/{items.length}
               </p>
-              {canStay && <p className="village-game__feedback">თუ გინდა, დარჩი და დანგრეული კოშკებიც აღადგინე.</p>}
+              {canStay && <p className="village-game__feedback">{extrasNote}</p>}
               <div className="village-game__actions">
                 <button type="button" className="village-game__secondary" onClick={onLeave}>
                   სხვა ადგილი

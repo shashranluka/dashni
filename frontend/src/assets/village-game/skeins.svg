@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="116" viewBox="0 0 140 116">
+<g stroke-linejoin="round" stroke-linecap="round">
+<path d="M4 10h132" stroke="#3b2a1e" stroke-width="8"/><path d="M4 10h132" stroke="#a87545" stroke-width="4"/><circle cx="4" cy="10" r="4" fill="#e6b84c" stroke="#3b2a1e" stroke-width="1.500"/><circle cx="136" cy="10" r="4" fill="#e6b84c" stroke="#3b2a1e" stroke-width="1.500"/>
+<path d="M15 10q-2 40 0 66 1 14 7 14t7-14q2-26 0-66z" fill="#b3322f" stroke="#3b2a1e" stroke-width="2.500"/><path d="M19 14q-1 38 0 66M25 14q1 38 0 66" fill="none" stroke="#f0b9a0" stroke-width="1.500"/><path d="M14 34h16" stroke="#3b2a1e" stroke-width="6"/><path d="M14 34h16" stroke="#f0b9a0" stroke-width="3"/>
+<path d="M34 10q-2 40 0 66 1 14 7 14t7-14q2-26 0-66z" fill="#e0a92e" stroke="#3b2a1e" stroke-width="2.500"/><path d="M38 14q-1 38 0 66M44 14q1 38 0 66" fill="none" stroke="#8f6410" stroke-width="1.500"/><path d="M33 34h16" stroke="#3b2a1e" stroke-width="6"/><path d="M33 34h16" stroke="#8f6410" stroke-width="3"/>
+<path d="M53 10q-2 40 0 66 1 14 7 14t7-14q2-26 0-66z" fill="#4f7d44" stroke="#3b2a1e" stroke-width="2.500"/><path d="M57 14q-1 38 0 66M63 14q1 38 0 66" fill="none" stroke="#cfe0b8" stroke-width="1.500"/><path d="M52 34h16" stroke="#3b2a1e" stroke-width="6"/><path d="M52 34h16" stroke="#cfe0b8" stroke-width="3"/>
+<path d="M72 10q-2 40 0 66 1 14 7 14t7-14q2-26 0-66z" fill="#3f86c9" stroke="#3b2a1e" stroke-width="2.500"/><path d="M76 14q-1 38 0 66M82 14q1 38 0 66" fill="none" stroke="#d3e6f7" stroke-width="1.500"/><path d="M71 34h16" stroke="#3b2a1e" stroke-width="6"/><path d="M71 34h16" stroke="#d3e6f7" stroke-width="3"/>
+<path d="M91 10q-2 40 0 66 1 14 7 14t7-14q2-26 0-66z" fill="#29262b" stroke="#3b2a1e" stroke-width="2.500"/><path d="M95 14q-1 38 0 66M101 14q1 38 0 66" fill="none" stroke="#a49eac" stroke-width="1.500"/><path d="M90 34h16" stroke="#3b2a1e" stroke-width="6"/><path d="M90 34h16" stroke="#a49eac" stroke-width="3"/>
+<path d="M110 10q-2 40 0 66 1 14 7 14t7-14q2-26 0-66z" fill="#f1e8d5" stroke="#3b2a1e" stroke-width="2.500"/><path d="M114 14q-1 38 0 66M120 14q1 38 0 66" fill="none" stroke="#a08c66" stroke-width="1.500"/><path d="M109 34h16" stroke="#3b2a1e" stroke-width="6"/><path d="M109 34h16" stroke="#a08c66" stroke-width="3"/>
+</g>
+</svg>

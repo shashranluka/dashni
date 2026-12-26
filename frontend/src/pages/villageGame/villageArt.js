@@ -78,12 +78,14 @@ import ridge from "../../assets/village-game/ridge.svg?raw";
 import rock from "../../assets/village-game/rock.svg?raw";
 import rope from "../../assets/village-game/rope.svg?raw";
 import rubble from "../../assets/village-game/rubble.svg?raw";
+import rug from "../../assets/village-game/rug.svg?raw";
 import saddlebag from "../../assets/village-game/saddlebag.svg?raw";
 import sheep from "../../assets/village-game/sheep.svg?raw";
 import shoe from "../../assets/village-game/shoe.svg?raw";
 import shovel from "../../assets/village-game/shovel.svg?raw";
 import sieve from "../../assets/village-game/sieve.svg?raw";
 import site from "../../assets/village-game/site.svg?raw";
+import skeins from "../../assets/village-game/skeins.svg?raw";
 import slate from "../../assets/village-game/slate.svg?raw";
 import snow from "../../assets/village-game/snow.svg?raw";
 import sock from "../../assets/village-game/sock.svg?raw";
@@ -195,12 +197,14 @@ export const ART = {
   rock: toDataUrl(rock),
   rope: toDataUrl(rope),
   rubble: toDataUrl(rubble),
+  rug: toDataUrl(rug),
   saddlebag: toDataUrl(saddlebag),
   sheep: firstFrame("sheep", sheep),
   shoe: toDataUrl(shoe),
   shovel: toDataUrl(shovel),
   sieve: toDataUrl(sieve),
   site: toDataUrl(site),
+  skeins: toDataUrl(skeins),
   slate: toDataUrl(slate),
   snow: toDataUrl(snow),
   sock: toDataUrl(sock),

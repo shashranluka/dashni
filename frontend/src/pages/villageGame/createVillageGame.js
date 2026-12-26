@@ -39,6 +39,7 @@ const watchSize = (element, onChange) => {
  * @param {(job: string) => void} callbacks.onFinish - საქმე დასრულდა, მაგალითად herding, ცხვრების შერეკვა
  * @param {(building: { id: string, rows: number }) => void} callbacks.onRoof - სახურავზე სიპი ქვების დაწყობა იწყება;
  *   როცა სწორად დაეწყობა, finishRoof უნდა გამოიძახო
+ * @param {() => void} callbacks.onRug - ფარდაგის დარღვევა იწყება; როცა დასრულდება, finishRug უნდა გამოიძახო
  * @param {(isRidden: boolean) => void} callbacks.onRide - პერსონაჟი ცხენზე შეჯდა ან ჩამოვიდა
  * @param {(state: "near" | "led" | "busy" | null) => void} callbacks.onReins - შეუძლია თუ არა პერსონაჟს ცხენის
  *   აღვირით წაყვანა: near, თუ სწვდება; led, თუ უკვე მიჰყავს; busy, თუ ცხენს ტვირთი უჭირავს
@@ -99,6 +100,7 @@ export const createVillageGame = (parent, region, callbacks) => {
     act: (id) => active.act(id),
     actPartner: () => active.actPartner(),
     finishRoof: (id) => active.finishRoof(id),
+    finishRug: () => active.finishRug(),
     dismount: () => active.dismount(),
     // სანამ ერთ ადგილას ვართ, მეორე „სძინავს“ და იქ ყველაფერი ისე რჩება, როგორც დავტოვეთ.
     enter: (placeId) => {

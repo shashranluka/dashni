@@ -2,6 +2,7 @@ import { BOY, GIRL } from "./heroes";
 import { HOUSE } from "./houseMap";
 import { LOWLAND } from "./lowlandMap";
 import { MOUNTAIN } from "./mountainMap";
+import { shuffle } from "./shuffle";
 
 // ასო თავის ნიშნებთან ერთად: „ჰ̧“ ორი სიმბოლოა, მაგრამ ერთი ასო.
 const splitLetters = (word) => word.match(/\P{M}\p{M}*/gu);
@@ -19,7 +20,7 @@ const createRegion = (region) => {
     jobs: region.places.flatMap(({ jobs = [] }) => jobs),
     // რა უნდა დასრულდეს სიტყვების გარდა, რომ თამაში დამთავრდეს.
     chores: region.places.flatMap(({ chores = [] }) => chores),
-    // რისი გაკეთებაც ამის გარდა სურვილისამებრ შეიძლება.
+    // რისი გაკეთებაც ამის გარდა სურვილისამებრ შეიძლება. extrasNote ამას შედეგის ფანჯარაში სთავაზობს.
     extras: region.places.flatMap(({ extras = [] }) => extras),
     // სიტყვის დასაწერი ღილაკები. ყველა საგანთან ერთი და იგივე ნაკრებია, რომ
     // ღილაკებმა სწორი სიტყვა არ გასცეს.
@@ -28,18 +29,23 @@ const createRegion = (region) => {
 };
 
 export const REGIONS = [
-  createRegion({ id: "lowland", name: "ბარი", landmark: "hut", hero: GIRL, places: [LOWLAND, HOUSE] }),
-  createRegion({ id: "mountain", name: "მთა", landmark: "tower", hero: BOY, places: [MOUNTAIN] }),
+  createRegion({
+    id: "lowland",
+    name: "ბარი",
+    landmark: "hut",
+    hero: GIRL,
+    places: [LOWLAND, HOUSE],
+    extrasNote: "თუ გინდა, დარჩი და სახლში ძველი ფარდაგიც დაარღვიე.",
+  }),
+  createRegion({
+    id: "mountain",
+    name: "მთა",
+    landmark: "tower",
+    hero: BOY,
+    places: [MOUNTAIN],
+    extrasNote: "თუ გინდა, დარჩი და დანგრეული კოშკებიც აღადგინე.",
+  }),
 ];
-
-const shuffle = (list) => {
-  const result = [...list];
-  for (let i = result.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
-};
 
 /**
  * ყოველი საგნის ქვას შემთხვევით ადგილს ურჩევს. ჯერ მათ, ვისი ქვაც ყველგან ვერ დაიდება.
