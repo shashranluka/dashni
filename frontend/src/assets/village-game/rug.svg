@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="116" viewBox="0 0 140 116">
+<g stroke-linejoin="round" stroke-linecap="round">
+<path d="M4 10h132" stroke="#3b2a1e" stroke-width="8"/><path d="M4 10h132" stroke="#a87545" stroke-width="4"/><circle cx="4" cy="10" r="4" fill="#e6b84c" stroke="#3b2a1e" stroke-width="1.500"/><circle cx="136" cy="10" r="4" fill="#e6b84c" stroke="#3b2a1e" stroke-width="1.500"/>
+<path d="M15 13h22v15h-22z" fill="#b3322f"/>
+<path d="M37 13h22v15h-22z" fill="#3f86c9"/>
+<path d="M59 13h22v15h-22z" fill="#e0a92e"/>
+<path d="M81 13h22v15h-22z" fill="#3f86c9"/>
+<path d="M103 13h22v15h-22z" fill="#b3322f"/>
+<path d="M15 28h22v15h-22z" fill="#f1e8d5"/>
+<path d="M37 28h22v15h-22z" fill="#b3322f"/>
+<path d="M59 28h22v15h-22z" fill="#4f7d44"/>
+<path d="M81 28h22v15h-22z" fill="#b3322f"/>
+<path d="M103 28h22v15h-22z" fill="#f1e8d5"/>
+<path d="M15 43h22v15h-22z" fill="#29262b"/>
+<path d="M37 43h22v15h-22z" fill="#e0a92e"/>
+<path d="M59 43h22v15h-22z" fill="#3f86c9"/>
+<path d="M81 43h22v15h-22z" fill="#e0a92e"/>
+<path d="M103 43h22v15h-22z" fill="#29262b"/>
+<path d="M15 58h22v15h-22z" fill="#29262b"/>
+<path d="M37 58h22v15h-22z" fill="#e0a92e"/>
+<path d="M59 58h22v15h-22z" fill="#3f86c9"/>
+<path d="M81 58h22v15h-22z" fill="#e0a92e"/>
+<path d="M103 58h22v15h-22z" fill="#29262b"/>
+<path d="M15 73h22v15h-22z" fill="#f1e8d5"/>
+<path d="M37 73h22v15h-22z" fill="#b3322f"/>
+<path d="M59 73h22v15h-22z" fill="#4f7d44"/>
+<path d="M81 73h22v15h-22z" fill="#b3322f"/>
+<path d="M103 73h22v15h-22z" fill="#f1e8d5"/>
+<path d="M15 88h22v15h-22z" fill="#b3322f"/>
+<path d="M59 88h22v15h-22z" fill="#e0a92e"/>
+<path d="M81 88h22v15h-22z" fill="#3f86c9"/>
+<path d="M15 13V103H37V88H59V103H103V88H125V13z" fill="none" stroke="#3b2a1e" stroke-width="2.500"/>
+<path d="M18 104v7M23 104v7M28 104v7M33 104v7M62 104v7M67 104v7M72 104v7M77 104v7M84 104v7M89 104v7M94 104v7M99 104v7" stroke="#e9dcc0" stroke-width="2"/><path d="M44 89q-3 10 2 16t-3 9M52 89q4 8 0 14M110 89q4 9-1 15t4 10M118 89q-3 7 1 12" fill="none" stroke="#3f86c9" stroke-width="2"/>
+</g>
+</svg>

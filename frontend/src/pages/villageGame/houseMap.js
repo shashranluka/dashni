@@ -24,6 +24,11 @@ const ITEMS = [
   { id: "khinkali", word: "წიპ", translation: "ხინკალი", x: 910, y: 765, body: BOX_BODY },
 ];
 
+// კედელზე დაკიდებული ძველი ფარდაგი, რომელსაც გოგო არღვევს (RugWork.js).
+const JOBS = [
+  { id: "rug", action: "დაარღვიე ფარდაგი", extraImages: ["skeins"], x: 290, y: 152, body: { width: 120, height: 14 } },
+];
+
 const WALLS = [
   { x: 600, y: 150, body: { width: 1200, height: 150 } },
   { x: 10, y: 825, body: { width: 20, height: 825 } },
@@ -47,6 +52,8 @@ export const HOUSE = {
   heroStart: { x: 600, y: 715 },
   arrival: { x: 600, y: 715 },
   items: ITEMS,
+  jobs: JOBS,
+  extras: ["unravelling"],
   doors: [
     { id: "house-exit", to: "lowland", label: "გადი გარეთ", x: 600, y: 825, body: { width: 110, height: 20 } },
   ],
