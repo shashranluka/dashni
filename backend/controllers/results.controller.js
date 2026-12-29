@@ -1,18 +1,18 @@
 import { pool } from "../server.js";
 
 // სიტყვის წყარო → ცხრილი და სვეტები, საიდანაც GET სიტყვას და თარგმანს იღებს.
-// vocabulary: ლექსიკონის (vocabulary_words) ჩანაწერი, მხოლოდ მომხმარებლის საკუთარი.
+// private და vocabulary ჩანაწერები მხოლოდ საკუთარ მომხმარებელს ეკუთვნის (ownedByUser: true).
 const WORD_SOURCES = {
   public: { table: "words", wordCol: "the_word", translationCol: "translation", ownedByUser: false },
-  private: { table: "private_words", wordCol: "word", translationCol: "definition", ownedByUser: false },
+  private: { table: "private_words", wordCol: "word", translationCol: "definition", ownedByUser: true },
   vocabulary: { table: "vocabulary_words", wordCol: "word", translationCol: "definition", ownedByUser: true },
 };
 
 /**
  * შენახავს მომხმარებლის სიტყვების სტატუსს (ნასწავლი/სასწავლი)
  * UPSERT: თუ ჩანაწერი უკვე არსებობს, განახლდება; თუ არა, შეიქმნება
- * vocabulary წყაროს id ჩაიწერება მხოლოდ მაშინ, თუ ჩანაწერი მომხმარებლის საკუთარ ლექსიკონშია;
- * დანარჩენი გამოტოვდება (skipped_count).
+ * private და vocabulary წყაროების id ჩაიწერება მხოლოდ მაშინ, თუ ჩანაწერი მიმდინარე
+ * მომხმარებელს ეკუთვნის; დანარჩენი გამოტოვდება (skipped_count).
  *
  * Request body: {
  *   learned_words: Array<{ word_id: INTEGER, source: "public" | "private" | "vocabulary" }>,
@@ -20,7 +20,7 @@ const WORD_SOURCES = {
  * }
  */
 export const saveWordStatus = async (req, res, next) => {
-  const client = await pool.connect();
+  let client;
   try {
     const userId = req.user?.id;
     if (!userId) {
@@ -72,9 +72,10 @@ export const saveWordStatus = async (req, res, next) => {
       });
     }
 
+    client = await pool.connect();
     await client.query("BEGIN");
 
-    // vocabulary წყაროს სტრიქონი მხოლოდ საკუთარი ლექსიკონის ჩანაწერზე ჩაიწერება.
+    // private და vocabulary სტრიქონი მხოლოდ მომხმარებლის საკუთარ ჩანაწერზე ჩაიწერება.
     const upsertResult = await client.query(
       `WITH input_rows AS (
          SELECT DISTINCT ON (r.source, r.word_id)
@@ -86,8 +87,13 @@ export const saveWordStatus = async (req, res, next) => {
        INSERT INTO user_word_status (user_id, source, word_id, status, updated_at)
        SELECT $1, source, word_id, status, CURRENT_TIMESTAMP
        FROM input_rows
-       WHERE source <> 'vocabulary'
-          OR EXISTS (SELECT 1 FROM vocabulary_words v WHERE v.id = input_rows.word_id AND v.user_id = $1)
+       WHERE source = 'public'
+          OR (source = 'private' AND EXISTS (
+                SELECT 1 FROM private_words p WHERE p.id = input_rows.word_id AND p.user_id = $1
+              ))
+          OR (source = 'vocabulary' AND EXISTS (
+                SELECT 1 FROM vocabulary_words v WHERE v.id = input_rows.word_id AND v.user_id = $1
+              ))
        ON CONFLICT (user_id, source, word_id)
        DO UPDATE SET
          status = EXCLUDED.status,
@@ -103,10 +109,10 @@ export const saveWordStatus = async (req, res, next) => {
       skipped_count: rowsToUpsert.length - upsertResult.rowCount,
     });
   } catch (err) {
-    await client.query("ROLLBACK").catch(() => {});
+    if (client) await client.query("ROLLBACK").catch(() => {});
     return next(err);
   } finally {
-    client.release();
+    client?.release();
   }
 };
 
@@ -122,7 +128,6 @@ export const saveWordStatus = async (req, res, next) => {
  * }
  */
 export const getWordStatus = async (req, res, next) => {
-  console.log("getWordStatus called", req.user?.id);
   try {
     const userId = req.user?.id;
     if (!userId) {

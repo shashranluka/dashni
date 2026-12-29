@@ -3,7 +3,7 @@ import { deleteUserWordStatus } from "../services/userWordStatus.service.js";
 
 const normalizeTags = (tags) => {
   const values = Array.isArray(tags) ? tags : (tags ?? "").toString().split(",");
-  return [...new Set(values.map((tag) => tag.toString().trim()).filter(Boolean))];
+  return [...new Set(values.map((tag) => (tag ?? "").toString().trim()).filter(Boolean))];
 };
 
 // GET /private-words

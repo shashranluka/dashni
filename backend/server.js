@@ -27,8 +27,13 @@ export const pool = new Pool({
   port: process.env.PG_PORT || 5432,
 });
 
+// კავშირის გაწყვეტა (მაგ. ბაზის გადატვირთვა) "error" მოვლენად მოდის და დამმუშავებლის გარეშე პროცესს თიშავს.
+// pool-ის დამმუშავებელი თავისუფალ კავშირებს ფარავს, client-ის კი — გამოყენებაში მყოფს.
+pool.on('error', (err) => console.error('PostgreSQL connection lost:', err.message));
+pool.on('connect', (client) => client.on('error', () => {}));
+
 // Test database connection
-pool.connect()
+pool.query('SELECT 1')
   .then(() => console.log('Connected to PostgreSQL!'))
   .catch(err => console.error('PostgreSQL connection error:', err));
 
