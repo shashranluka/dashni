@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
+import ErrorBoundary from "./components/ErrorBoundary/ErrorBoundary";
 import Navbar from "./components/navbar/Navbar";
 import Home from "./pages/home/Home";
 import Sentences from "./pages/sentences/Sentences";
@@ -31,91 +32,96 @@ const VillageGame = lazy(() =>
 );
 
 function AppContent() {
+  const { pathname } = useLocation();
+
   return (
     <>
       <div style={{ minHeight: "100vh" }}>
         <Navbar />
-        <Routes>
-          <Route path="/" element={<Home />} />
-          {/* <Route path="/" element={<Listen />} /> */}
-          <Route path="/sentences" element={<Sentences />} />
-          <Route path="/tale-from-ada" element={<AudioToWordGame />} />
-          <Route path="/poligon" element={<Poligon />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route
-            path="/admin"
-            element={
-              <RequireAdmin>
-                <AdminPage />
-              </RequireAdmin>
-            }
-          />
-          <Route
-            path="/editor-page"
-            element={
-              <RequireEditor>
-                <EditorPage />
-              </RequireEditor>
-            }
-          />
-          <Route
-            path="/add-lexicons"
-            element={
-              <RequireEditor>
-                <AddLexicons />
-              </RequireEditor>
-            }
-          />
-          <Route path="/lexicon-search" element={<LexiconSearchPage />} />
-          <Route path="/tusheti-construction" element={<TushetiConstruction />} />
-          <Route
-            path="/village-game"
-            element={
-              <Suspense fallback={<p style={{ padding: 40, textAlign: "center" }}>იტვირთება…</p>}>
-                <VillageGame />
-              </Suspense>
-            }
-          />
-          {/* კოორდინატების მოსაძებნი ხელსაწყო — მხოლოდ dev სერვერზე, production-ში არ ჩანს. */}
-          {import.meta.env.DEV && (
-            <Route path="/position-finder" element={<PositionFinder />} />
-          )}
-          <Route
-            path="/my-words"
-            element={
-              <RequirePrivateContributor>
-                <MyWords />
-              </RequirePrivateContributor>
-            }
-          />
-          <Route
-            path="/add-words"
-            element={
-              <RequirePrivateContributor>
-                <AddWords />
-              </RequirePrivateContributor>
-            }
-          />
-          <Route
-            path="/add-texts"
-            element={
-              <RequirePrivateContributor>
-                <AddTexts />
-              </RequirePrivateContributor>
-            }
-          />
-          <Route
-            path="/my-texts"
-            element={
-              <RequirePrivateContributor>
-                <MyTexts />
-              </RequirePrivateContributor>
-            }
-          />
-          {/* ყველა დანარჩენი მისამართი — ბოლო უნდა იყოს. */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        {/* გვერდის შეცდომისას მენიუ ადგილზე რჩება. */}
+        <ErrorBoundary resetKey={pathname}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            {/* <Route path="/" element={<Listen />} /> */}
+            <Route path="/sentences" element={<Sentences />} />
+            <Route path="/tale-from-ada" element={<AudioToWordGame />} />
+            <Route path="/poligon" element={<Poligon />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route
+              path="/admin"
+              element={
+                <RequireAdmin>
+                  <AdminPage />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/editor-page"
+              element={
+                <RequireEditor>
+                  <EditorPage />
+                </RequireEditor>
+              }
+            />
+            <Route
+              path="/add-lexicons"
+              element={
+                <RequireEditor>
+                  <AddLexicons />
+                </RequireEditor>
+              }
+            />
+            <Route path="/lexicon-search" element={<LexiconSearchPage />} />
+            <Route path="/tusheti-construction" element={<TushetiConstruction />} />
+            <Route
+              path="/village-game"
+              element={
+                <Suspense fallback={<p style={{ padding: 40, textAlign: "center" }}>იტვირთება…</p>}>
+                  <VillageGame />
+                </Suspense>
+              }
+            />
+            {/* კოორდინატების მოსაძებნი ხელსაწყო — მხოლოდ dev სერვერზე, production-ში არ ჩანს. */}
+            {import.meta.env.DEV && (
+              <Route path="/position-finder" element={<PositionFinder />} />
+            )}
+            <Route
+              path="/my-words"
+              element={
+                <RequirePrivateContributor>
+                  <MyWords />
+                </RequirePrivateContributor>
+              }
+            />
+            <Route
+              path="/add-words"
+              element={
+                <RequirePrivateContributor>
+                  <AddWords />
+                </RequirePrivateContributor>
+              }
+            />
+            <Route
+              path="/add-texts"
+              element={
+                <RequirePrivateContributor>
+                  <AddTexts />
+                </RequirePrivateContributor>
+              }
+            />
+            <Route
+              path="/my-texts"
+              element={
+                <RequirePrivateContributor>
+                  <MyTexts />
+                </RequirePrivateContributor>
+              }
+            />
+            {/* ყველა დანარჩენი მისამართი — ბოლო უნდა იყოს. */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </ErrorBoundary>
       </div>
     </>
   );
@@ -123,11 +129,13 @@ function AppContent() {
 
 function App() {
   return (
-    <Router>
-      <AuthProvider>
-        <AppContent />
-      </AuthProvider>
-    </Router>
+    <ErrorBoundary>
+      <Router>
+        <AuthProvider>
+          <AppContent />
+        </AuthProvider>
+      </Router>
+    </ErrorBoundary>
   );
 }
 
