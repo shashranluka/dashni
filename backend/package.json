@@ -1,6 +1,6 @@
 {
   "name": "dashni-backend",
-  "version": "1.9.2",
+  "version": "1.9.3",
   "type": "module",
   "description": "Dashni backend API",
   "main": "server.js",
