@@ -1,8 +1,5 @@
 import Hint from "./Hint";
-import { IS_CALM } from "./sceneArt";
 import { framesOf } from "./sheets";
-
-export const LAY_TIME = 450;
 
 const HINT_RISE = { timber: 176, log: 62 };
 // მორის ნახატი ნიშანში ამ სიგანისაა.
@@ -10,8 +7,9 @@ const LOG_SIGN = 28;
 
 /**
  * BridgeWork
- * ხიდის აღდგენა: ნიშნიანი ხის მოჭრის მერე მორებს სათითაოდ ცხენი მიათრევს ხიდამდე. bridge.needs
- * ამბობს, რომელი მორები სჭირდება, მორის requires კი, რომელი ხისგანაა.
+ * მორების მოტანა ხიდისთვის: ნიშნიანი ხის მოჭრის მერე მათ სათითაოდ ცხენი მიათრევს. bridge.needs
+ * ამბობს, რომელი მორები სჭირდება, მორის requires კი, რომელი ხისგანაა. როგორ იდება ისინი ხიდზე,
+ * TeamBridge.js-შია.
  */
 class BridgeWork {
   constructor(scene, bridge) {
@@ -34,7 +32,7 @@ class BridgeWork {
   }
 
   named(id) {
-    if (id === "axe" || id === this.bridge.id) this.guide();
+    if (id === "axe") this.guide();
   }
 
   finished(job) {
@@ -42,17 +40,12 @@ class BridgeWork {
   }
 
   canAct(id) {
-    const { bridge, log, scene } = this;
+    const { log, scene } = this;
     const { done, tow } = scene;
-    if (id === bridge.id) return done.has(id) && this.canLay;
     return log?.id === id && done.has(log.requires) && tow.canTie(log);
   }
 
-  act(id) {
-    if (id === this.bridge.id) {
-      this.lay();
-      return;
-    }
+  act() {
     this.scene.tow.tie(this.log);
     this.guide();
   }
@@ -65,43 +58,6 @@ class BridgeWork {
     else if (scene.tow.load === log) hint.show(over(bridge, bridge.signRise), log.image, LOG_SIGN / log.body.width);
     else if (scene.done.has(log.requires)) hint.show(over(log, HINT_RISE.log), framesOf("horse"), 0.19);
     else hint.show(over(scene.find(log.requires), HINT_RISE.timber), "axe", 0.6);
-  }
-
-  lay() {
-    const { bridge, hint, scene } = this;
-    const spot = bridge.laid[this.laidCount];
-    const log = scene.tow.untie();
-    this.laidCount += 1;
-    hint.hide();
-    // რუკაც ამ ადგილს აჩვენებს.
-    log.x = bridge.x + spot.x;
-    log.y = bridge.y + spot.y;
-    log.picture.setDepth(0.5);
-    scene.tweens.add({
-      targets: log.picture,
-      x: log.x,
-      y: log.y,
-      angle: 0,
-      duration: IS_CALM ? 0 : LAY_TIME,
-      ease: "Sine.easeInOut",
-      onComplete: () => this.finishLaying(),
-    });
-  }
-
-  finishLaying() {
-    this.guide();
-    if (this.log) return;
-    this.logs.forEach(({ picture }) => picture.setVisible(false));
-    this.finishLogs();
-  }
-
-  finishLogs() {
-    this.mend();
-  }
-
-  mend() {
-    this.scene.repair(this.bridge);
-    this.scene.finish(`${this.bridge.id}-mended`);
   }
 }
 

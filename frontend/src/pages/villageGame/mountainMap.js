@@ -1,9 +1,9 @@
-// მთა: ქედს ზემოთ, დანგრეულ კოშკებთან. დათვი მდინარის გაღმაა, ჩატეხილ ხიდთან. გაწმენდილი
-// უღელტეხილით ბიჭი ბარის მარჯვენა ნაპირზე ჩადის: იქ მგელია და მეორე ჩატეხილი ხიდი,
-// რომელსაც გაღმიდან გოგოც აკეთებს.
+// მთა: ქედს ზემოთ, დანგრეულ კოშკებთან. დათვი მდინარის გაღმაა, უბრალო ხიდთან. გაწმენდილი
+// უღელტეხილით ბიჭი ბარის მარჯვენა ნაპირზე ჩადის: იქ მგელია და ჩატეხილი ხიდი, რომელსაც
+// გაღმიდან გოგოც აკეთებს.
 import { DOG, HORSE } from "./animals";
 import { createArea, createClimb } from "./area";
-import { BROKEN_BRIDGE, createTimber, createTree, LONG_BRIDGE } from "./bridgeParts";
+import { BRIDGE, createTimber, createTree, LONG_BRIDGE } from "./bridgeParts";
 import { PARTNER } from "./heroes";
 import {
   BRIDGE_WALK,
@@ -22,8 +22,7 @@ const ROCK = { x: 2510, y: 850 };
 const FOLD = { x: 2390, y: 620 };
 const CHEESERY = { x: 2150, y: 590 };
 
-// ხეები და მორები, რომლებიც მთისა და ბარის ხიდებს სჭირდება.
-const BRIDGE_WOOD = { timber: "timber", logs: ["log1", "log2"] };
+// ხეები და მორები, რომლებიც ბარის ხიდს სჭირდება.
 const LOWLAND_BRIDGE_WOOD = [
   { timber: "lowtimber1", logs: ["lowlog1", "lowlog2"] },
   { timber: "lowtimber2", logs: ["lowlog3", "lowlog4"] },
@@ -144,30 +143,37 @@ const ITEMS = [
     id: "rain",
     word: "ყარ",
     translation: "წვიმა",
+    reward: "ახლა გადაიღებს. მაგრამ ამდენი წვიმის მერე მთიდან ღვარცოფი წამოვა და მანამ იდენს, სანამ სახელს არ დააწერ. ხიდთან მიდი, მდინარის ნაპირზე.",
     requires: "site",
     extraImages: ["rainfall"],
     x: 2247,
     y: 990,
     body: { width: 90, height: 14 },
   },
+  // ნაპირზე გადმოსული ტალახი. extraImages: ლოდი, რომელიც ღვარცოფს მოაქვს.
+  {
+    id: "mudflow",
+    word: "ღორ",
+    translation: "ღვარცოფი",
+    reward: "ახლა ღვარცოფი ჩაცხრება და მდინარე ისევ დაიწმინდება.",
+    requires: "flooding",
+    extraImages: ["mudrock"],
+    x: 1110,
+    y: 512,
+    body: { width: 90, height: 16 },
+  },
   { id: "goat", word: "გაზან", translation: "თხა", x: 2355, y: 965, body: { width: 76, height: 22 } },
   {
     id: "axe",
     word: "დიკ",
     translation: "ცული",
-    reward: "აიღე და ნიშნიანი ხე მოჭერი: მისი მორებით ხიდი აღდგება. სახურავების ძელებიც ხისაა: ხე უნდა მოჭრა და მორი დათალო. ძელებით საყველესაც ააშენებ, ცხვრის სადგომის გვერდით.",
+    reward: "აიღე: სახურავების ძელები ხისაა, ხე უნდა მოჭრა და მორი დათალო. ძელებით საყველესაც ააშენებ, ცხვრის სადგომის გვერდით. ნიშნიანი ხე კი ბარის ხიდს სჭირდება.",
     action: "აიღე ცული",
     isHidden: true,
     body: { width: 34, height: 10 },
   },
-  {
-    ...BROKEN_BRIDGE,
-    reward: "ხიდი ჩატეხილია და ორი მორი სჭირდება. იპოვე ცული, მოჭერი ნიშნიანი ხე და მორები ცხენს მოათრევინე.",
-    action: "დადე მორი",
-    needs: BRIDGE_WOOD.logs,
-    x: 930,
-    y: 298,
-  },
+  // უბრალო მორების ხიდი. isCrossable: ზედ თავიდანვე გადიან.
+  { ...BRIDGE, id: "logbridge", isCrossable: true, x: 930, y: 298 },
   // extraImages: ყოველი მიდგომის მერე ნაკლები თოვლია, ბოლოს კი მხოლოდ გზისპირებზე რჩება.
   {
     ...AVALANCHE,
@@ -191,7 +197,7 @@ const ITEMS = [
     id: "wolf",
     word: "ბჵორწ",
     translation: "მგელი",
-    reward: "აქვე ბარის ხიდიც ჩატეხილია. გოგო გაღმა გელოდება: ნიშნიანი ხე მოჭერი, მორი ცხენს მოათრევინე და ხიდი ერთად შეაკეთეთ.",
+    reward: "აქვე ბარის ხიდი ჩატეხილია. გოგო გაღმა გელოდება: ნიშნიანი ხე მოჭერი, მორი ცხენს მოათრევინე და ხიდი ერთად შეაკეთეთ.",
     ...WOLF,
   },
   { id: "bear", word: "ჩა", translation: "დათვი", x: 745, y: 180, body: { width: 62, height: 16 } },
@@ -323,6 +329,11 @@ const PASS = [
   [1304, 864],
 ];
 
+// მდინარე ხიდის ქვეშ: x, y და სიგანე სათავიდან. მიწის ნახატშიც ზუსტად აქ მიედინება.
+const RIVER = [
+  [1195, 660, 22], [1115, 605, 54], [1030, 520, 84], [960, 390, 108], [930, 245, 124], [925, 100, 128], [905, -30, 128],
+];
+
 const climbUp = createClimb([CLIMB, PASS], { x: 1300, y: 890 }, 800);
 const SHEET = { x: 640, width: 2240, height: 1240 };
 
@@ -348,6 +359,7 @@ export const MOUNTAIN = {
     BRIDGE_WALK,
   ),
   climb: (spot) => Math.max(climbUp(spot), climbSlope(spot)),
+  river: RIVER,
   heroStart: { x: 1800, y: 620 },
   items: ITEMS,
   jobs: [
@@ -357,7 +369,6 @@ export const MOUNTAIN = {
     ...WOOD,
     ...BOULDERS.map((boulder) => ({ ...boulder, action: "დაამტვრიე ლოდი" })),
     ...MENDING,
-    ...createTimber({ x: 1210, y: 400 }, BRIDGE_WOOD),
   ],
   chores: ["herding", "site", "pass", "lowbridge-mended"],
   extras: ["lowtower", "tower"],

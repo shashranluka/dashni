@@ -1,22 +1,17 @@
-// ხიდი ბარშიც და მთაშიც ჩატეხილია: მთისას ბიჭი მარტო აკეთებს (BridgeWork.js), ბარისას კი გოგოსთან
-// ერთად (TeamBridge.js).
-//
-// brokenImage: როგორ გამოიყურება, სანამ არ აღდგება; mendedImage: როგორ მერე. isFlat: მიწაზე
-// დევს და ზედ დადიან. laid: სად წვება მორები, plankSpots: სად იგება ფიცრების შეკვრები, ხიდის
-// წერტილიდან; signRise: რა სიმაღლეზეა ნიშანი.
-export const BROKEN_BRIDGE = {
+// ხიდი. მთაში უბრალოა და თავიდანვე გაივლება, ბარში კი ჩატეხილია და ბიჭი გოგოსთან ერთად აკეთებს
+// (TeamBridge.js). isFlat: მიწაზე დევს და ზედ დადიან.
+export const BRIDGE = {
   id: "bridge",
   word: "ტივ",
   translation: "ხიდი",
-  brokenImage: "brokenbridge",
-  mendedImage: "bridge",
   isFlat: true,
   body: { width: 200, height: 90 },
-  laid: [{ x: 1, y: -62 }, { x: 1, y: -28 }],
-  signRise: 176,
 };
 
 // ბარის დიდი ხიდი: შუაში ბურჯი დგას და თითო მორი ნაპირიდან მხოლოდ იქამდე წვდება. ჯერ გოგოს მხარე კეთდება.
+//
+// brokenImage: როგორ გამოიყურება, სანამ არ აღდგება; mendedImage: როგორ მერე. laid: სად წვება
+// მორები, plankSpots: სად იგება ფიცრების შეკვრები, ხიდის წერტილიდან; signRise: რა სიმაღლეზეა ნიშანი.
 export const LONG_BRIDGE = {
   brokenImage: "brokenlong",
   mendedImage: "longbridge",
@@ -37,17 +32,15 @@ export const createTree = (tree) => ({
   body: { width: 26, height: 14 },
 });
 
-const SPRUCE_LOG = { image: "sprucelog", length: 104, rows: [-12, 28] };
-
 /**
  * ხიდისთვის ნიშნიანი ხე და ორი მორი, რომლებიც მოჭრის შემდეგ მის გვერდით რჩება.
  *
  * @param {{ x: number, y: number, falls?: number }} spot - სად დგას ხე და საით ეცემა
  * @param {{ timber: string, logs: string[] }} ids
- * @param {{ image: string, length: number, rows: number[] }} [log] - rows: მორები ხის წერტილიდან რა
+ * @param {{ image: string, length: number, rows: number[] }} log - rows: მორები ხის წერტილიდან რა
  *   სიმაღლეზეა
  */
-export const createTimber = ({ x, y, falls = 1 }, { timber, logs }, { image, length, rows } = SPRUCE_LOG) => {
+export const createTimber = ({ x, y, falls = 1 }, { timber, logs }, { image, length, rows }) => {
   // ჯირკვს მორი არ უნდა ეხებოდეს.
   const start = 38 + length / 2;
   const part = {

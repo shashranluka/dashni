@@ -2,7 +2,7 @@
 // როცა მთაში ვთამაშობთ. გაღმა მგელსაც ბიჭი აწერს სახელს.
 import { DOG, HORSE } from "./animals";
 import { createArea, createClimb } from "./area";
-import { BROKEN_BRIDGE, LONG_BRIDGE } from "./bridgeParts";
+import { BRIDGE, LONG_BRIDGE } from "./bridgeParts";
 import { AVALANCHE, BOULDERS, cutWorld, TREE_BODY } from "./worldMap";
 
 const HUT = { x: 360, y: 1180 };
@@ -51,7 +51,7 @@ const ITEMS = [
   },
   // isRemembered: შეკეთებული ბრაუზერს ახსოვს და შემდეგ თამაშებშიც მთელია.
   {
-    ...BROKEN_BRIDGE,
+    ...BRIDGE,
     ...LONG_BRIDGE,
     reward: "თუ ხიდი ჩატეხილია, მარტო ვერ შეაკეთებ. მთაში ითამაშე და ბიჭი უღელტეხილით აქ ჩამოიყვანე.",
     isRemembered: true,
