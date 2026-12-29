@@ -84,6 +84,14 @@ describe("სიტყვები", () => {
     test("უცნობი source 400-ს აბრუნებს", async () => {
       assert.equal((await readStatus(owner, "users")).status, 400);
     });
+
+    test("INTEGER ზღვარზე დიდი word_id 500-ს არ იწვევს", async () => {
+      const saved = await saveStatus(owner, {
+        learned_words: [{ word_id: 9999999999, source: "public" }],
+      });
+      assert.equal(saved.status, 200);
+      assert.equal(saved.json.upserted_count, 0);
+    });
   });
 
   describe("პირადი სიტყვები", () => {
@@ -115,6 +123,37 @@ describe("სიტყვები", () => {
       const reader = await app.createUser("reader", { isPrivateContributor: false });
       assert.equal((await app.request("GET", "/api/private-words", { user: reader })).status, 403);
     });
+
+    test("არავალიდური ენის კოდი 400-ს აბრუნებს", async () => {
+      const res = await app.request("POST", "/api/private-words", {
+        user: owner,
+        body: { word: "bad-lang", definition: "d", language: "INVALID LANG!" },
+      });
+      assert.equal(res.status, 400);
+    });
+
+    test("INTEGER ზღვარზე დიდი id 400-ს აბრუნებს", async () => {
+      assert.equal(
+        (await app.request("PUT", "/api/private-words/9999999999", { user: owner, body: { word: "a", definition: "b" } })).status,
+        400,
+      );
+      assert.equal((await app.request("DELETE", "/api/private-words/9999999999", { user: owner })).status, 400);
+    });
+  });
+
+  describe("ლექსიკონის სიტყვები", () => {
+    test("წაშლისას სიტყვის სტატუსიც იშლება", async () => {
+      const id = await addVocabularyWord(owner, "to-delete-voc");
+      await saveStatus(owner, { learned_words: [{ word_id: id, source: "vocabulary" }] });
+      assert.deepEqual((await readStatus(owner, "vocabulary")).json.learned_word_ids, [id]);
+
+      assert.equal((await app.request("DELETE", `/api/vocabulary-words/${id}`, { user: owner })).status, 200);
+      const { rowCount } = await app.db.query(
+        "SELECT 1 FROM user_word_status WHERE user_id = $1 AND source = 'vocabulary' AND word_id = $2",
+        [owner.id, id],
+      );
+      assert.equal(rowCount, 0);
+    });
   });
 
   describe("ლექსიკონებში ძებნა", () => {
@@ -127,6 +166,26 @@ describe("სიტყვები", () => {
       assert.deepEqual((await app.request("GET", path)).json.rows.map((row) => row.text), ["ცხენი ხილული"]);
       assert.equal((await app.request("GET", `${path}&fromAdmin=true`, { user: owner })).json.count, 1);
       assert.equal((await app.request("GET", `${path}&fromAdmin=true`, { user: admin })).json.count, 2);
+    });
+
+    test("editor-ს შეუძლია ლექსიკონის მასიური დამატება, ჩვეულებრივ მომხმარებელს — არა", async () => {
+      const editor = await app.createUser("lexicon-editor", { role: "editor" });
+      const body = { rows: [{ text: "რედაქტორის ჩანაწერი", lexicon_name: "ტესტი" }] };
+      assert.equal((await app.request("POST", "/api/lexicons/bulk", { user: owner, body })).status, 403);
+      const added = await app.request("POST", "/api/lexicons/bulk", { user: editor, body });
+      assert.equal(added.status, 201);
+      assert.equal(added.json.inserted, 1);
+    });
+
+    test("PATCH /api/lexicons/:id არასწორ id-ზე 400-ს აბრუნებს", async () => {
+      const admin = await app.createUser("lexicon-patch-admin", { role: "admin" });
+      for (const badId of ["not-a-number", "1abc", "9999999999"]) {
+        const res = await app.request("PATCH", `/api/lexicons/${badId}`, {
+          user: admin,
+          body: { show_to_users: false },
+        });
+        assert.equal(res.status, 400, badId);
+      }
     });
   });
 });

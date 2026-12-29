@@ -1,3 +1,8 @@
+import { pool } from "../server.js";
+import { parseId } from "../utils/parseId.js";
+
+const CHUNK_SIZE = 800;
+
 /**
  * updateLexiconShowToUsers
  * PATCH /lexicons/:id
@@ -8,9 +13,11 @@
  * @param {import('express').NextFunction} next
  */
 export const updateLexiconShowToUsers = async (req, res, next) => {
-  console.log("updateLexiconShowToUsers called with:");
-  const lexiconId = req.params.id;
-  const { show_to_users } = req.body;
+  const lexiconId = parseId(req.params.id);
+  if (!lexiconId) {
+    return res.status(400).json({ message: "არასწორი ლექსიკონის id" });
+  }
+  const { show_to_users } = req.body || {};
   if (typeof show_to_users !== "boolean") {
     return res.status(400).json({ message: "show_to_users must be boolean" });
   }
@@ -19,7 +26,6 @@ export const updateLexiconShowToUsers = async (req, res, next) => {
       `UPDATE lexicons SET show_to_users = $1, updated_at = NOW() WHERE id = $2 RETURNING *`,
       [show_to_users, lexiconId]
     );
-    console.log("updateLexiconShowToUsers result:", result.rows);
     if (result.rowCount === 0) {
       return res.status(404).json({ message: "Lexicon not found" });
     }
@@ -28,9 +34,6 @@ export const updateLexiconShowToUsers = async (req, res, next) => {
     next(err);
   }
 };
-import { pool } from "../server.js";
-
-const CHUNK_SIZE = 800;
 
 /**
  * splitIntoChunks
@@ -103,26 +106,27 @@ const normalizeRows = (sourceRows) => {
  * @param {import('express').NextFunction} next - შემდეგი middleware შეცდომის დამუშავებისთვის
  */
 export const bulkInsertLexicons = async (req, res, next) => {
-  const client = await pool.connect();
+  const sourceRows = req.body?.rows;
+  if (!Array.isArray(sourceRows) || sourceRows.length === 0) {
+    return res.status(400).json({ message: "rows array is required" });
+  }
 
+  const preparedRows = normalizeRows(sourceRows);
+  const skipped = sourceRows.length - preparedRows.length;
+
+  if (preparedRows.length === 0) {
+    return res.status(400).json({
+      message: "No valid rows to insert",
+      received: sourceRows.length,
+      inserted: 0,
+      skipped,
+    });
+  }
+
+  // კავშირს მხოლოდ ვალიდაციის შემდეგ ვხსნით, რომ არასწორმა მოთხოვნამ pool-ი არ დაიკავოს.
+  let client;
   try {
-    const sourceRows = req.body?.rows;
-    if (!Array.isArray(sourceRows) || sourceRows.length === 0) {
-      return res.status(400).json({ message: "rows array is required" });
-    }
-
-    const preparedRows = normalizeRows(sourceRows);
-    const skipped = sourceRows.length - preparedRows.length;
-
-    if (preparedRows.length === 0) {
-      return res.status(400).json({
-        message: "No valid rows to insert",
-        received: sourceRows.length,
-        inserted: 0,
-        skipped,
-      });
-    }
-
+    client = await pool.connect();
     await client.query("BEGIN");
 
     let inserted = 0;
@@ -157,11 +161,12 @@ export const bulkInsertLexicons = async (req, res, next) => {
       skipped,
     });
   } catch (err) {
-    await client.query("ROLLBACK");
+    // ROLLBACK-ის შეცდომა იგნორდება (მაგ. გაწყვეტილ კავშირზე), რომ თავდაპირველი შეცდომა არ გადაფაროს.
+    if (client) await client.query("ROLLBACK").catch(() => {});
     console.error("Error in bulkInsertLexicons:", err);
     next(err);
   } finally {
-    client.release();
+    client?.release();
   }
 };
 

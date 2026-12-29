@@ -1,5 +1,9 @@
 import { pool } from "../server.js";
 import { deleteUserWordStatus } from "../services/userWordStatus.service.js";
+import { parseId } from "../utils/parseId.js";
+
+// ენის კოდის ფორმატი — იგივე წესი, რაც /bulk და vocabulary-words endpoint-ებში.
+const LANGUAGE_PATTERN = /^[a-z][a-z0-9_-]{1,49}$/;
 
 const normalizeTags = (tags) => {
   const values = Array.isArray(tags) ? tags : (tags ?? "").toString().split(",");
@@ -43,11 +47,18 @@ export const upsertPrivateWord = async (req, res, next) => {
 
     const word = (req.body?.word ?? "").toString().trim();
     const definition = (req.body?.definition ?? "").toString().trim();
-    const language = (req.body?.language ?? "tushetian").toString();
+    // გამოტოვებული ენა ნაგულისხმევად "tushetian"-ია; გადმოცემული კი ნორმალიზდება და ფორმატზე მოწმდება.
+    const rawLanguage = req.body?.language;
+    const language = (rawLanguage === undefined || rawLanguage === null || rawLanguage === ""
+      ? "tushetian"
+      : rawLanguage.toString().trim().toLowerCase());
     const tags = normalizeTags(req.body?.tags);
 
     if (!word || !definition) {
       return res.status(400).json({ message: "word და definition სავალდებულოა" });
+    }
+    if (!LANGUAGE_PATTERN.test(language)) {
+      return res.status(400).json({ message: "ენის კოდი უნდა შეიცავდეს 2-50 ლათინურ სიმბოლოს" });
     }
 
     const result = await pool.query(
@@ -172,8 +183,9 @@ export const updatePrivateWord = async (req, res, next) => {
       return res.status(401).json({ message: "ავტორიზაცია აუცილებელია" });
     }
 
-    const id = Number(req.params?.id);
-    if (!Number.isInteger(id) || id <= 0) {
+    // ID მოწმდება PostgreSQL INTEGER-ის ფარგლებში (1..2147483647), რომ დიდმა რიცხვმა 500 არ გამოიწვიოს.
+    const id = parseId(req.params?.id);
+    if (!id) {
       return res.status(400).json({ message: "არასწორი სიტყვის id" });
     }
 
@@ -211,26 +223,26 @@ export const updatePrivateWord = async (req, res, next) => {
 };
 
 // DELETE /private-words/:id
-// შლის მიმდინარე მომხმარებლის private სიტყვას ID-ით.
+// შლის მიმდინარე მომხმარებლის private სიტყვას და მასთან დაკავშირებულ სტატუსს ერთ ტრანზაქციაში.
 export const deletePrivateWord = async (req, res, next) => {
+  const userId = req.user?.id;
+  if (!userId) {
+    return res.status(401).json({ message: "ავტორიზაცია აუცილებელია" });
+  }
+
+  // ID მოწმდება PostgreSQL INTEGER-ის ფარგლებში (1..2147483647).
+  const id = parseId(req.params?.id);
+  if (!id) {
+    return res.status(400).json({ message: "არასწორი სიტყვის id" });
+  }
+
+  let client;
   try {
-    const userId = req.user?.id;
-    if (!userId) {
-      return res.status(401).json({ message: "ავტორიზაცია აუცილებელია" });
-    }
+    client = await pool.connect();
+    await client.query("BEGIN");
 
-    const id = Number(req.params?.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      return res.status(400).json({ message: "არასწორი სიტყვის id" });
-    }
-
-    await deleteUserWordStatus({
-      userId,
-      wordId: id,
-      source: "private",
-    });
-
-    const result = await pool.query(
+    // ჯერ ვშლით სიტყვას; თუ ჩანაწერი არ მოიძებნა, სტატუსს არ ვეხებით და ტრანზაქციას ვაუქმებთ.
+    const result = await client.query(
       `DELETE FROM private_words
        WHERE id = $1 AND user_id = $2
        RETURNING id`,
@@ -238,11 +250,25 @@ export const deletePrivateWord = async (req, res, next) => {
     );
 
     if (result.rowCount === 0) {
+      await client.query("ROLLBACK");
       return res.status(404).json({ message: "სიტყვა ვერ მოიძებნა" });
     }
 
+    // იმავე ტრანზაქციაში ვასუფთავებთ სწავლის სტატუსს, რომ ობოლი ჩანაწერი არ დარჩეს.
+    await deleteUserWordStatus({
+      userId,
+      wordId: id,
+      source: "private",
+      client,
+    });
+
+    await client.query("COMMIT");
     return res.status(200).json({ message: "Private სიტყვა წარმატებით წაიშალა" });
   } catch (err) {
+    // ROLLBACK-ის შეცდომა იგნორდება, რომ next-ს თავდაპირველი შეცდომა გადაეცეს.
+    if (client) await client.query("ROLLBACK").catch(() => {});
     return next(err);
+  } finally {
+    client?.release();
   }
 };

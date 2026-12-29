@@ -1,4 +1,5 @@
 import { pool } from "../server.js";
+import { parseId } from "../utils/parseId.js";
 
 export const getAudioData = async (req, res, next) => {
   try {
@@ -60,8 +61,9 @@ export const getAudioData = async (req, res, next) => {
 
 export const updateAudioSegmentText = async (req, res, next) => {
   try {
-    const id = parseInt(req.params.id, 10);
-    if (!Number.isFinite(id)) {
+    // ვამოწმებთ დადებით მთელ ID-ს PostgreSQL INTEGER-ის ფარგლებში (parseInt "5abc"-სა და დიდ რიცხვებს უშვებდა).
+    const id = parseId(req.params.id);
+    if (!id) {
       return res.status(400).json({ message: "სეგმენტის ID არასწორია" });
     }
 
@@ -88,8 +90,9 @@ export const updateAudioSegmentText = async (req, res, next) => {
 
 export const updateWordEntry = async (req, res, next) => {
   try {
-    const id = parseInt(req.params.id, 10);
-    if (!Number.isFinite(id)) {
+    // ვამოწმებთ დადებით მთელ ID-ს PostgreSQL INTEGER-ის ფარგლებში.
+    const id = parseId(req.params.id);
+    if (!id) {
       return res.status(400).json({ message: "სიტყვის ID არასწორია" });
     }
 

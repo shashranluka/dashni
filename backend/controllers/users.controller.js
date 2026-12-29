@@ -1,5 +1,6 @@
 import { pool } from "../server.js";
 import { toPublicUser } from "../middleware/auth.middleware.js";
+import { parseId } from "../utils/parseId.js";
 
 // აბრუნებს ყველა მომხმარებელს id-ის ზრდადობით.
 // ჯერ კითხულობს ბაზიდან სრულ ჩანაწერებს, შემდეგ თითოეულს ატარებს toPublicUser-ზე,
@@ -19,9 +20,9 @@ export const getUsers = async (req, res, next) => {
 // self-modification იბლოკება, ბოლოს ბრუნდება განახლებული მომხმარებლის safe ვერსია.
 export const updateUserPermissions = async (req, res, next) => {
   try {
-    const userId = Number.parseInt(req.params.id, 10);
-    // ვამოწმებთ, რომ id იყოს ვალიდური დადებითი მთელი რიცხვი.
-    if (!Number.isInteger(userId) || userId <= 0) {
+    // ვამოწმებთ, რომ id იყოს ვალიდური დადებითი მთელი რიცხვი PostgreSQL INTEGER-ის ფარგლებში.
+    const userId = parseId(req.params.id);
+    if (!userId) {
       return res.status(400).json({ message: "Invalid user id" });
     }
     // ადმინს საკუთარ თავზე უფლების შეცვლა არ შეუძლია.
@@ -29,10 +30,17 @@ export const updateUserPermissions = async (req, res, next) => {
       return res.status(403).json({ message: "Cannot modify own permissions" });
     }
 
-    const { is_active, role, is_private_contributor } = req.body;
+    const { is_active, role, is_private_contributor } = req.body || {};
     // მოთხოვნა უნდა შეიცავდეს მინიმუმ ერთ მართვად ველს.
     if (is_active === undefined && role === undefined && is_private_contributor === undefined) {
       return res.status(400).json({ message: "Provide is_active, role, or is_private_contributor" });
+    }
+    // გადმოცემული ბულეან ველების ტიპი ცხადად მოწმდება, რომ არასწორი მნიშვნელობა ჩუმად არ იგნორირდეს.
+    if (is_active !== undefined && typeof is_active !== "boolean") {
+      return res.status(400).json({ message: "is_active must be boolean" });
+    }
+    if (is_private_contributor !== undefined && typeof is_private_contributor !== "boolean") {
+      return res.status(400).json({ message: "is_private_contributor must be boolean" });
     }
     // role მხოლოდ დაშვებულ მნიშვნელობებს უნდა შეიცავდეს.
     const ALLOWED_ROLES = ["user", "editor", "admin"];

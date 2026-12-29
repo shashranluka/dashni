@@ -6,7 +6,8 @@ import { requireAuth, requireEditor, requireAdmin, checkAuth } from "../middlewa
 const router = express.Router();
 
 
-router.post("/bulk", requireAuth, requireEditor, requireAdmin, asyncHandler(bulkInsertLexicons));
+// POST /lexicons/bulk — editor ან admin (requireEditor ორივეს უშვებს)
+router.post("/bulk", requireAuth, requireEditor, asyncHandler(bulkInsertLexicons));
 router.get("/search", checkAuth, searchLexicons);
 
 // PATCH /lexicons/:id — მხოლოდ admin-ს შეუძლია შეცვალოს show_to_users

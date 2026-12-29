@@ -41,6 +41,11 @@ describe("ავტორიზაცია", () => {
       assert.equal(response.status, 400);
     });
 
+    test("მხოლოდ ცარიელი სიმბოლოებით შევსებული ველები უარყოფილია", async () => {
+      const response = await register({ username: "   ", email: "   ", password: "password123" }, "10.1.0.5");
+      assert.equal(response.status, 400);
+    });
+
     test("იგივე email მეორედ არ რეგისტრირდება", async () => {
       const user = await app.createUser("taken");
       const response = await register({ username: "other", email: user.email, password: "12345678" }, "10.1.0.4");
@@ -78,6 +83,12 @@ describe("ავტორიზაცია", () => {
       const user = await app.createUser("inactive", { isActive: false });
       assert.equal((await login({ email: user.email, password: user.password }, "10.2.0.3")).status, 403);
       assert.equal((await app.request("GET", "/api/auth/me", { user })).status, 403);
+    });
+
+    test("არასტრიქონი პაროლი 401-ს აბრუნებს და არა 500-ს", async () => {
+      const user = await app.createUser("non-string-pass");
+      const response = await login({ email: user.email, password: ["wrong"] }, "10.2.0.4");
+      assert.equal(response.status, 401);
     });
 
     test("ერთი მისამართიდან მე-6 ცდა იბლოკება, სხვა მისამართი — არა", async () => {
@@ -122,6 +133,30 @@ describe("ავტორიზაცია", () => {
       assert.equal(response.status, 403);
       const { rows } = await app.db.query("SELECT role FROM users WHERE id = $1", [user.id]);
       assert.equal(rows[0].role, "user");
+    });
+
+    test("უფლებების განახლება არაბულეან ველზე 400-ს აბრუნებს", async () => {
+      const admin = await app.createUser("perm-admin", { role: "admin" });
+      const target = await app.createUser("perm-target");
+      const badActive = await app.request("PATCH", `/api/auth/users/${target.id}/permissions`, {
+        user: admin,
+        body: { is_active: "yes" },
+      });
+      assert.equal(badActive.status, 400);
+
+      const badContrib = await app.request("PATCH", `/api/auth/users/${target.id}/permissions`, {
+        user: admin,
+        body: { is_private_contributor: 1 },
+      });
+      assert.equal(badContrib.status, 400);
+
+      for (const badId of ["1abc", "9999999999"]) {
+        const res = await app.request("PATCH", `/api/auth/users/${badId}/permissions`, {
+          user: admin,
+          body: { is_active: false },
+        });
+        assert.equal(res.status, 400, badId);
+      }
     });
   });
 });
