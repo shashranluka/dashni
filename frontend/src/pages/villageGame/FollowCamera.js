@@ -1,3 +1,5 @@
+import { IS_CALM } from "./sceneArt";
+
 // ამაზე მეტად კამერა უკან არ იწევს: ყველაფერი ძალიან დაპატარავდებოდა. ტელეფონზე ჩვეულებრივი
 // zoom ისედაც პატარაა და იქ LEAST_ZOOM აჩერებს.
 const MIN_ZOOM = 0.65;
@@ -43,6 +45,7 @@ class FollowCamera {
     this.pixelRatio = pixelRatio;
     this.choice = choice;
     this.isChanging = false;
+    this.sight = null;
     this.focus = { x: hero.x, y: hero.y - BODY_HEIGHT };
     // view-ს გარეთ მიწა დახატული არ არის და კამერაც იქ ვერ გადის.
     camera
@@ -117,6 +120,17 @@ class FollowCamera {
     return { x: limit("x"), y: limit("y") };
   }
 
+  /**
+   * პერსონაჟის ნაცვლად ამ ადგილს უყურებს, null-ის მერე კი ისევ პერსონაჟს.
+   *
+   * @param {{ x: number, y: number } | null} sight - შეიძლება მოძრაობდეს: კამერა მიჰყვება
+   */
+  lookAt(sight) {
+    this.sight = sight;
+    const { x, y } = sight ?? this.hero;
+    if (IS_CALM) this.camera.centerOn(x, y - BODY_HEIGHT);
+  }
+
   // რა zoom-ზე ჩაეტევა კადრში ეს მანძილი.
   zoomFor(gap) {
     const near = this.reachAt(1);
@@ -126,7 +140,7 @@ class FollowCamera {
 
   /** @param {{ x: number, y: number } | null} helper */
   update(helper) {
-    const gap = helper && this.canSee(helper) ? this.gapTo(helper) : { x: 0, y: 0 };
+    const gap = helper && !this.sight && this.canSee(helper) ? this.gapTo(helper) : { x: 0, y: 0 };
     const limits = this.limits();
     const { chosen, least, cover } = limits;
     const viewZoom = chosen * (1 - this.climb(this.hero) * (1 - SUMMIT_ZOOM));
@@ -135,8 +149,9 @@ class FollowCamera {
     // სანამ დამხმარე ისედაც ჩანს, კამერა პერსონაჟზე რჩება.
     const shift = (axis) => Math.sign(gap[axis]) * Math.max(Math.abs(gap[axis]) - reach[axis] / 2, 0);
 
-    this.focus.x = this.hero.x + shift("x");
-    this.focus.y = this.hero.y - BODY_HEIGHT + shift("y");
+    const { x, y } = this.sight ?? this.hero;
+    this.focus.x = x + shift("x");
+    this.focus.y = y - BODY_HEIGHT + shift("y");
     const zoom = this.camera.zoom / this.pixelRatio;
     const ease = this.isChanging ? CHOICE_EASE : ZOOM_EASE;
     this.camera.setZoom(Math.max(zoom + (wantedZoom - zoom) * ease, cover) * this.pixelRatio);

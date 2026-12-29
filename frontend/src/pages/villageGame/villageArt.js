@@ -24,7 +24,6 @@ import boulder2 from "../../assets/village-game/boulder2.svg?raw";
 import boulder3 from "../../assets/village-game/boulder3.svg?raw";
 import boy from "../../assets/village-game/boy.svg?raw";
 import bridge from "../../assets/village-game/bridge.svg?raw";
-import brokenbridge from "../../assets/village-game/brokenbridge.svg?raw";
 import brokenlong from "../../assets/village-game/brokenlong.svg?raw";
 import cauldron from "../../assets/village-game/cauldron.svg?raw";
 import cheese from "../../assets/village-game/cheese.svg?raw";
@@ -57,6 +56,7 @@ import hut from "../../assets/village-game/hut.svg?raw";
 import khinkali from "../../assets/village-game/khinkali.svg?raw";
 import knife from "../../assets/village-game/knife.svg?raw";
 import ladder from "../../assets/village-game/ladder.svg?raw";
+import logbridge from "../../assets/village-game/logbridge.svg?raw";
 import longbeams from "../../assets/village-game/longbeams.svg?raw";
 import longbridge from "../../assets/village-game/longbridge.svg?raw";
 import longlog from "../../assets/village-game/longlog.svg?raw";
@@ -68,6 +68,8 @@ import lowwalls from "../../assets/village-game/lowwalls.svg?raw";
 import lowwhole from "../../assets/village-game/lowwhole.svg?raw";
 import milk from "../../assets/village-game/milk.svg?raw";
 import mountain from "../../assets/village-game/mountain.svg?raw";
+import mudflow from "../../assets/village-game/mudflow.svg?raw";
+import mudrock from "../../assets/village-game/mudrock.svg?raw";
 import oak from "../../assets/village-game/oak.svg?raw";
 import planks from "../../assets/village-game/planks.svg?raw";
 import pouch from "../../assets/village-game/pouch.svg?raw";
@@ -146,7 +148,6 @@ export const ART = {
   boulder2: toDataUrl(boulder2),
   boulder3: toDataUrl(boulder3),
   bridge: toDataUrl(bridge),
-  brokenbridge: toDataUrl(brokenbridge),
   brokenlong: toDataUrl(brokenlong),
   cauldron: toDataUrl(cauldron),
   cheese: toDataUrl(cheese),
@@ -176,6 +177,7 @@ export const ART = {
   khinkali: toDataUrl(khinkali),
   knife: toDataUrl(knife),
   ladder: toDataUrl(ladder),
+  logbridge: toDataUrl(logbridge),
   longbeams: toDataUrl(longbeams),
   longbridge: toDataUrl(longbridge),
   longlog: toDataUrl(longlog),
@@ -187,6 +189,8 @@ export const ART = {
   lowwhole: toDataUrl(lowwhole),
   milk: toDataUrl(milk),
   mountain: toDataUrl(mountain),
+  mudflow: toDataUrl(mudflow),
+  mudrock: toDataUrl(mudrock),
   oak: toDataUrl(oak),
   planks: toDataUrl(planks),
   pouch: toDataUrl(pouch),

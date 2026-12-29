@@ -7,6 +7,7 @@ const FADE_TIME = 1500;
 /**
  * Rain
  * წვიმა მთაში: იწყება, როცა სახლი გადახურულია, და გადაიღებს, როცა წვიმას სახელი დაეწერება.
+ * მერე ღვარცოფი მოდის (Mudflow.js).
  */
 class Rain {
   constructor(scene) {
@@ -27,10 +28,15 @@ class Rain {
   }
 
   named(id) {
-    if (id !== "rain" || !this.drops) return;
+    if (id !== "rain") return;
+    if (!this.drops) {
+      this.scene.finish("rain-over");
+      return;
+    }
     this.fade(0, () => {
       this.drops.destroy();
       this.drops = null;
+      this.scene.finish("rain-over");
     });
   }
 

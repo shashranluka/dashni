@@ -1,10 +1,11 @@
-import BridgeWork, { LAY_TIME } from "./BridgeWork";
+import BridgeWork from "./BridgeWork";
 import Hint from "./Hint";
 import Puller from "./Puller";
 import { ART_SCALE, IS_CALM } from "./sceneArt";
 import { framesOf } from "./sheets";
 import { KNOT, LOAD_RISE } from "./Tow";
 
+const LAY_TIME = 450;
 const PLANKS = "planks";
 const PILE = { step: 19, body: { width: 72, height: 14 } };
 // ხიდის წერტილიდან: სად იცდის მორი ნაპირზე.
@@ -97,7 +98,7 @@ class TeamBridge extends BridgeWork {
   }
 
   act(id) {
-    if (id !== this.bridge.id) super.act(id);
+    if (id !== this.bridge.id) super.act();
     else if (!this.log) this.layPlanks();
     else if (this.step === TIE) this.tieRope();
     else this.throwRope();
@@ -230,7 +231,10 @@ class TeamBridge extends BridgeWork {
     return { x: picture.x - body.width / 2 + KNOT, y: picture.y };
   }
 
-  finishLogs() {
+  finishLaying() {
+    this.guide();
+    if (this.log) return;
+    this.logs.forEach(({ picture }) => picture.setVisible(false));
     this.scene.redraw(this.bridge, this.stages.shift());
     this.guide();
   }
@@ -261,10 +265,11 @@ class TeamBridge extends BridgeWork {
       return;
     }
     this.pileObstacle.body.enable = false;
-    this.mend();
+    this.scene.repair(this.bridge);
+    this.scene.finish(`${this.bridge.id}-mended`);
   }
 
-  // ნიშანი აჩვენებს, რა არის შემდეგი: მორის მოტანამდე ისეთივეა, როგორიც მთის ხიდზე.
+  // ნიშანი აჩვენებს, რა არის შემდეგი: ხე მოსაჭრელი თუ მორი მისაბმელი, BridgeWork-იდან იცის.
   guide() {
     const { bridge, log, partner, sign, stages, step, waySign } = this;
     const show = ({ texture, scale }, x, y) => sign.show({ x, y }, texture, scale);

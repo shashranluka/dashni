@@ -1,6 +1,5 @@
 import Phaser from "phaser";
 import { isBridgeMended, rememberBridge } from "./bridgeMemory";
-import BridgeWork from "./BridgeWork";
 import Building from "./Building";
 import Carpentry from "./Carpentry";
 import Cheesery from "./Cheesery";
@@ -12,6 +11,7 @@ import { HELPERS } from "./helpers";
 import Hero, { HERO_SPEED } from "./Hero";
 import HorseRide from "./HorseRide";
 import Inscription from "./Inscription";
+import Mudflow from "./Mudflow";
 import Rain from "./Rain";
 import { ART, groundPart, SHEET_ART } from "./villageArt";
 import { createPathField } from "./pathField";
@@ -82,8 +82,9 @@ class PlaceScene extends Phaser.Scene {
     // რაც უკვე მოხდა: საგნები, რომლებსაც სახელი აწერია, და საქმეები, რომლებიც დასრულდა:
     // milking, მოწველა, churning, რძის დღვება, cheesemaking, ყველის ამოყვანა, herding, ცხვრების
     // შერეკვა, quarrying, ქვის მომტვრევა, clearing, ზვავის გაწმენდა, pass, უღელტეხილის გახსნა,
-    // bridge-mended და lowbridge-mended, ხიდების შეკეთება, unravelling, ფარდაგის დარღვევა, და იმის
-    // id, რაც მოიჭრა, დაითალა ან აშენდა: timber, beams1, walls, battens, site.
+    // lowbridge-mended, ბარის ხიდის შეკეთება, rain-over, წვიმის გადაღება, flooding, ღვარცოფის
+    // ჩამოსვლა, unravelling, ფარდაგის დარღვევა, და იმის id, რაც მოიჭრა, დაითალა ან აშენდა:
+    // lowtimber1, beams1, walls, battens, site.
     this.done = new Set();
     this.nearId = null;
     this.nearAction = null;
@@ -130,11 +131,9 @@ class PlaceScene extends Phaser.Scene {
     this.works = [
       ...(this.find("barn") ? [new DairyWork(this)] : []),
       ...(this.find("axe") ? [new Woodcutter(this)] : []),
-      ...[...this.items, ...this.jobs]
-        .filter(({ needs }) => needs)
-        .map((bridge) => (bridge.partner ? new TeamBridge(this, bridge) : new BridgeWork(this, bridge))),
+      ...this.jobs.filter(({ partner }) => partner).map((bridge) => new TeamBridge(this, bridge)),
       ...(flock ? [flock] : []),
-      ...(this.find("rain") ? [new Rain(this)] : []),
+      ...(this.find("rain") ? [new Rain(this), new Mudflow(this)] : []),
       ...(this.rugWork ? [this.rugWork] : []),
       ...(building
         ? [
@@ -284,10 +283,10 @@ class PlaceScene extends Phaser.Scene {
   }
 
   // ვაშლი ხეზე კიდია და ცალკე არ ჩანს, სანამ ხეს სახელი არ აწერია.
-  hideUntilNeeded({ requires, picture, obstacle, marker }) {
+  hideUntilNeeded({ requires, isCrossable, picture, obstacle, marker }) {
     picture.setVisible(!requires);
     marker?.setVisible(!requires);
-    obstacle.body.enable = !requires;
+    obstacle.body.enable = !requires && !isCrossable;
   }
 
   moveItem(item, { x, y }) {
@@ -370,7 +369,8 @@ class PlaceScene extends Phaser.Scene {
     const [stone] = this.stones
       .filter((candidate) => hero.distanceTo(candidate) < MEET_DISTANCE)
       .sort((a, b) => gapTo(a) - gapTo(b));
-    if (!stone) {
+    // სანამ კამერა სხვაგან იყურება, წარწერა კადრის კიდეს მიეკრობოდა.
+    if (!stone || this.camera.sight) {
       this.inscription.hide();
       return;
     }
