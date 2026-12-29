@@ -35,6 +35,18 @@ jobs:
 
   backend:
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v4
 
@@ -59,3 +71,13 @@ jobs:
             -not -path "./node_modules/*" \
             -not -path "./manual_scripts/*" \
             -print0 | xargs -0 -n1 node --check
+
+      # ტესტები ნამდვილ server.js-ს უშვებს; ყოველი ფაილი თავის დროებით ბაზას ქმნის.
+      - name: Test
+        working-directory: backend
+        env:
+          PG_HOST: localhost
+          PG_PORT: 5432
+          PG_USER: postgres
+          PG_PASSWORD: postgres
+        run: npm test
