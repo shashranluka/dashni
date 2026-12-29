@@ -26,8 +26,7 @@ function Navbar() {
         </Link>
 
         <div className="nav-links">
-          {/* <Link to="/words">სიტყვები</Link>
-          <Link to="/sentences">წინადადებები</Link> */}
+          {/* <Link to="/sentences">წინადადებები</Link> */}
           {/* <Link to="/poligon">პოლიგონი</Link> */}
 
 
