@@ -1,0 +1,49 @@
+.error-boundary {
+  padding: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+
+  // gap-ის ნაცვლად margin: Safari 12 flex-ში gap-ს ვერ იგებს.
+  > * + * {
+    margin-top: 18px;
+  }
+
+  h1 {
+    font-size: 2rem;
+    color: #333;
+  }
+
+  p {
+    font-size: 1.1rem;
+    color: #666;
+    line-height: 1.6;
+  }
+
+  &__reload {
+    min-height: 42px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid #cfd8e3;
+    background: #6fee59;
+    color: #1f3f63;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      border-color: #1f7ae0;
+      color: #0f4c99;
+      background: #eef6ff;
+    }
+  }
+
+  &__home {
+    color: #1f3f63;
+  }
+}
