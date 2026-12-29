@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import './TushetiConstruction.scss';
-import constructionImage from '../../assets/tusheti-construction/tusheti-construction-1.jpeg';
+import constructionJpeg from '../../assets/tusheti-construction/tusheti-construction-1.jpeg';
+import constructionWebp from '../../assets/tusheti-construction/tusheti-construction-1.webp';
 
 function TushetiConstruction() {
   const [gameItems] = useState([
@@ -62,7 +63,11 @@ function TushetiConstruction() {
       <div className="game-container">
         <div className="image-section">
           <div className="image-wrapper">
-            <img src={constructionImage} alt="თუშეთის კონსტრუქცია" />
+            {/* JPEG ძველი Safari-სთვისაა (iPad mini 2, iOS 12): WebP-ს ვერ ხსნის. */}
+            <picture>
+              <source srcSet={constructionWebp} type="image/webp" />
+              <img src={constructionJpeg} alt="თუშეთის კონსტრუქცია" width="1204" height="672" />
+            </picture>
             {gameItems.map(item => (
               <div
                 key={item.id}
