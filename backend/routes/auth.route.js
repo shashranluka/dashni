@@ -20,7 +20,21 @@ const loginLimiter = rateLimit({
   }
 });
 
-router.post("/register", register);
+// ყოველი რეგისტრაცია პაროლის hash-ს ითვლის და პროცესორს ტვირთავს. ითვლება ყველა ცდა, წარუმატებელიც.
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 საათი
+  max: 10, // მაქს 10 ცდა ერთი მისამართიდან
+  handler: async (req, res) => {
+    await logSecurity('rate_limited', 'medium', {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+      metadata: { path: req.path }
+    });
+    res.status(429).json({ message: 'ძალიან ბევრი მცდელობა, სცადე ერთ საათში' });
+  }
+});
+
+router.post("/register", registerLimiter, register);
 router.post("/login", loginLimiter, login);
 router.post("/logout", logout);
 router.get("/me", requireAuth, me);

@@ -3,6 +3,9 @@ import newRequest from '../../utils/newRequest';
 // ...existing code...
 import './Register.scss';
 
+// იგივე რიცხვს ამოწმებს backend-ის auth.controller.js.
+const MIN_PASSWORD_LENGTH = 8;
+
 function Register() {
   const [formData, setFormData] = useState({
     username: '',
@@ -81,8 +84,11 @@ function Register() {
               placeholder="პაროლი"
               value={formData.password}
               onChange={handleChange}
+              minLength={MIN_PASSWORD_LENGTH}
+              aria-describedby="password-hint"
               required
               />
+            <small id="password-hint" className="field-hint">მინიმუმ {MIN_PASSWORD_LENGTH} სიმბოლო</small>
           </div>
           <button type="submit" disabled={loading}>
             {loading ? 'რეგისტრაცია მიმდინარეობს...' : 'რეგისტრაცია'}

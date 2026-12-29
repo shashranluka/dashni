@@ -7,6 +7,10 @@ import { toPublicUser } from "../middleware/auth.middleware.js";
 // 5-თან შედარებით 128-ჯერ მეტ სამუშაოს პაროლის გამოცნობის მცდელობაზე.
 const BCRYPT_COST = 12;
 
+// მხოლოდ რეგისტრაციისას მოწმდება, არსებული მომხმარებლის შესვლას არ ეხება.
+// იგივე რიცხვი წერია frontend-ის Register.jsx-ში.
+const MIN_PASSWORD_LENGTH = 8;
+
 // არარსებულ მომხმარებელზეც რომ იმდენივე დრო დაიხარჯოს, რამდენიც არსებულზე.
 // ამის გარეშე პასუხის სიჩქარე ამჟღავნებს, დარეგისტრირებულია თუ არა email.
 const TIMING_DUMMY_HASH = bcrypt.hashSync("timing-equalizer", BCRYPT_COST);
@@ -46,6 +50,10 @@ export const register = async (req, res, next) => {
     // Validate input
     if (!username || !email || !password) {
       return res.status(400).json({ message: "ყველა ველი სავალდებულოა" });
+    }
+
+    if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
+      return res.status(400).json({ message: `პაროლი უნდა შეიცავდეს მინიმუმ ${MIN_PASSWORD_LENGTH} სიმბოლოს` });
     }
 
     // Check if user already exists
