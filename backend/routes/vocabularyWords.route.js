@@ -6,6 +6,7 @@ import {
 	updateVocabularyWord,
 	upsertVocabularyWord,
 } from "../controllers/vocabularyWords.controller.js";
+import { asyncHandler } from "../middleware/asyncHandler.js";
 import { requireAuth, requirePrivateContributor } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
@@ -17,7 +18,7 @@ router.get("/", requireAuth, requirePrivateContributor, listVocabularyWords);
 router.post("/", requireAuth, requirePrivateContributor, upsertVocabularyWord);
 
 // მაქსიმუმ 1000 სიტყვის დამატება/განახლება ერთ ტრანზაქციაში
-router.post("/bulk", requireAuth, requirePrivateContributor, bulkUpsertVocabularyWords);
+router.post("/bulk", requireAuth, requirePrivateContributor, asyncHandler(bulkUpsertVocabularyWords));
 
 // სიტყვის რედაქტირება (მთელი ჩანაწერი)
 router.put("/:id", requireAuth, requirePrivateContributor, updateVocabularyWord);

@@ -43,7 +43,7 @@ const UPSERT_SQL = `INSERT INTO vocabulary_words
 
 const normalizeTags = (tags) => {
   const values = Array.isArray(tags) ? tags : (tags ?? "").toString().split(",");
-  return [...new Set(values.map((tag) => tag.toString().trim()).filter(Boolean))];
+  return [...new Set(values.map((tag) => toText(tag)).filter(Boolean))];
 };
 
 const toText = (value) => (value ?? "").toString().trim();
