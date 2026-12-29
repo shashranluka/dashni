@@ -1,4 +1,5 @@
 import { pool } from "../server.js";
+import { parseId } from "../utils/parseId.js";
 
 // სიტყვის წყარო → ცხრილი და სვეტები, საიდანაც GET სიტყვას და თარგმანს იღებს.
 // private და vocabulary ჩანაწერები მხოლოდ საკუთარ მომხმარებელს ეკუთვნის (ownedByUser: true).
@@ -37,8 +38,9 @@ export const saveWordStatus = async (req, res, next) => {
 
       return arr
         .map((item) => {
-          const wordId = Number(item?.word_id ?? item?.id);
-          if (!Number.isInteger(wordId) || wordId <= 0) return null;
+          // word_id მოწმდება INTEGER-ის ფარგლებში, რომ დიდმა რიცხვმა jsonb_to_recordset-ში 500 არ გამოიწვიოს.
+          const wordId = parseId(item?.word_id ?? item?.id);
+          if (!wordId) return null;
 
           const source = Object.hasOwn(WORD_SOURCES, item?.source) ? item.source : null;
 

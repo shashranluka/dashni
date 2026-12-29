@@ -45,7 +45,14 @@ const logAuth = async (event_type, { user_id = null, email = null, reason = null
 
 export const register = async (req, res, next) => {
   try {
-    const { username, email, password } = req.body;
+    // მომხმარებლის სახელი და ელ-ფოსტა სტრიქონი უნდა იყოს; გვერდითა სივრცეები იჭრება,
+    // რომ მხოლოდ ჰარებით შევსებული ან არასტრიქონი მნიშვნელობა ბაზაში არ მოხვდეს.
+    const rawUsername = req.body?.username;
+    const rawEmail = req.body?.email;
+    const password = req.body?.password;
+
+    const username = typeof rawUsername === "string" ? rawUsername.trim() : "";
+    const email = typeof rawEmail === "string" ? rawEmail.trim() : "";
 
     // Validate input
     if (!username || !email || !password) {
@@ -83,6 +90,11 @@ export const register = async (req, res, next) => {
       user: { uuid, username: newUsername, email: newEmail, created_at }
     });
   } catch (err) {
+    // ორი პარალელური რეგისტრაცია ერთსა და იმავე email/username-ზე უნიკალურობის შეცდომას აგდებს —
+    // 500-ის ნაცვლად 409 ბრუნდება.
+    if (err?.code === "23505") {
+      return res.status(409).json({ message: "მომხმარებელი უკვე არსებობს" });
+    }
     console.error('Registration error:', err);
     next(err);
   }
@@ -90,7 +102,10 @@ export const register = async (req, res, next) => {
 
 export const login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    // არასტრიქონი პაროლი (მაგ. მასივი ან ობიექტი) bcrypt.compare-ში 500-ს გამოიწვევდა,
+    // ამიტომ ორივე ველი უსაფრთხოდ სტრიქონზე დაგვყავს.
+    const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
 
     // Find user
     const user = await pool.query(
@@ -102,7 +117,7 @@ export const login = async (req, res, next) => {
     // როგორც ტექსტი, ისე სტატუსი და დახარჯული დრო. წინააღმდეგ შემთხვევაში
     // პაროლის ცოდნის გარეშე შეიძლება გაირკვეს, ვინ არის დარეგისტრირებული.
     if (user.rows.length === 0) {
-      await bcrypt.compare(password ?? "", TIMING_DUMMY_HASH);
+      await bcrypt.compare(password, TIMING_DUMMY_HASH);
       await logAuth('login_failed', { email, reason: 'user_not_found', userAgent: req.headers['user-agent'] });
       return res.status(401).json({ message: INVALID_CREDENTIALS_MESSAGE });
     }
@@ -110,7 +125,7 @@ export const login = async (req, res, next) => {
     const foundUser = user.rows[0];
 
     // Check password
-    const isCorrect = await bcrypt.compare(password ?? "", foundUser.password);
+    const isCorrect = await bcrypt.compare(password, foundUser.password);
     if (!isCorrect) {
       await logAuth('login_failed', { user_id: foundUser.id, email, reason: 'invalid_password', userAgent: req.headers['user-agent'] });
       return res.status(401).json({ message: INVALID_CREDENTIALS_MESSAGE });

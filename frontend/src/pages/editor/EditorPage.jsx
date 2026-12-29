@@ -5,6 +5,7 @@ import ExtraSymbolKeyboard from "../../components/ExtraSymbolKeyboard/ExtraSymbo
 import LexiconSearch from "../../components/LexiconSearch/LexiconSearch";
 import newRequest from "../../utils/newRequest";
 import { toDisplayText } from "../../utils/georgiaNormalize";
+import { exportCSV } from "../../utils/exportCsv";
 import audioFileUrl from "../../assets/audio_files/adas_mier_moyolili_zghapari.m4a";
 import "./EditorPage.scss";
 
@@ -128,21 +129,6 @@ function EditorPage() {
       };
     });
   }, [textDraft, wordTranslationMap]);
-
-  const exportCSV = (data, filename = "export.csv") => {
-    const headers = Object.keys(data[0]).join(",");
-    const rows = data.map(row =>
-      Object.values(row).map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")
-    ).join("\n");
-
-    const blob = new Blob([`${headers}\n${rows}`], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -495,8 +481,8 @@ function EditorPage() {
         </div>
       )}
 
-      <button onClick={() => exportCSV(segments, "segments.csv")}>Export segments CSV</button>
-      <button onClick={() => exportCSV(words, "words.csv")}>Export words CSV</button>
+      <button type="button" disabled={segments.length === 0} onClick={() => exportCSV(segments, "segments.csv")}>Export segments CSV</button>
+      <button type="button" disabled={words.length === 0} onClick={() => exportCSV(words, "words.csv")}>Export words CSV</button>
     </section>
   );
 }

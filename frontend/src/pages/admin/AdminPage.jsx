@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import newRequest from "../../utils/newRequest";
 import LexiconsForAdmin from "../../components/lexiconsForAdmin/LexiconsForAdmin";
 import { useAuth } from "../../hooks/useAuth";
+import { exportCSV } from "../../utils/exportCsv";
 import "./AdminPage.scss";
 
 // ადმინ პანელი — ყველა მომხმარებლის სია is_active toggle-ითა და role dropdown-ით.
@@ -63,22 +64,6 @@ const AdminPage = () => {
     }
   };
 
-  const exportCSV = (data, filename = "export.csv") => {
-    const headers = Object.keys(data[0]).join(",");
-    const rows = data.map(row =>
-      Object.values(row).map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")
-    ).join("\n");
-
-    const blob = new Blob([`${headers}\n${rows}`], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  console.log("AdminPage render:", { users, loading, error, saving });
   if (loading) return <div className="admin-page"><p>იტვირთება...</p></div>;
   if (error) return <div className="admin-page"><p className="admin-error">{error}</p></div>;
 
@@ -144,7 +129,7 @@ const AdminPage = () => {
         <LexiconsForAdmin currentUser={currentUser} />
       </div>
 
-      <button onClick={() => exportCSV(users, "users.csv")}>Export CSV</button>
+      <button type="button" disabled={users.length === 0} onClick={() => exportCSV(users, "users.csv")}>Export CSV</button>
     </div>
   );
 };

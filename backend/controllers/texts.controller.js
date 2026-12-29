@@ -1,4 +1,5 @@
 import { pool } from "../server.js";
+import { parseId } from "../utils/parseId.js";
 
 // ველების მაქსიმალური სიგრძე ემთხვევა მიგრაციის სვეტებს (20261205_create_texts_table.sql).
 const MAX_LENGTHS = {
@@ -26,7 +27,6 @@ const CODE_PATTERN = /^[a-z][a-z0-9_]*$/;
 const MAX_BULK_ROWS = 1000;
 const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 1000;
-const MAX_INT = 2147483647;
 // პასუხში ლექსიკონში ვერნაპოვნი სიტყვების მაქსიმუმ ამდენი მაგალითი ბრუნდება.
 const MISSING_SAMPLE_SIZE = 20;
 
@@ -124,12 +124,7 @@ const toList = (value, separator) => {
 };
 
 // დადებითი მთელი რიცხვი INTEGER-ის ფარგლებში (რიცხვი ან ციფრების სტრიქონი), სხვა შემთხვევაში null.
-const toPositiveInt = (value) => {
-  const text = toText(value);
-  if (!/^\d{1,10}$/.test(text)) return null;
-  const number = Number(text);
-  return number > 0 && number <= MAX_INT ? number : null;
-};
+const toPositiveInt = (value) => parseId(value);
 
 // სიტყვის გასაღები "word|part_of_speech" → { word, part_of_speech } ან null, თუ ფორმატი არასწორია.
 const parseWordKey = (key) => {

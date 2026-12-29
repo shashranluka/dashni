@@ -1,4 +1,6 @@
 import { pool } from "../server.js";
+import { deleteUserWordStatus } from "../services/userWordStatus.service.js";
+import { parseId } from "../utils/parseId.js";
 
 // კოდის ველების მაქსიმალური სიგრძე ემთხვევა მიგრაციის სვეტებს (20261205_create_vocabulary_words_table.sql).
 const CODE_FIELDS = {
@@ -16,7 +18,6 @@ const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const MAX_BULK_ROWS = 1000;
 const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 1000;
-const MAX_INT = 2147483647;
 
 // პასუხებში დაბრუნებული სვეტები.
 const COLUMNS = `id, user_id, language, word, part_of_speech, definition, lemma, lemma_definition,
@@ -111,12 +112,6 @@ const entryValues = (entry) => [
 const parseQueryInt = (value, fallback) => {
   if (value === undefined || value === "") return fallback;
   return /^\d{1,9}$/.test(String(value)) ? Number(value) : null;
-};
-
-// URL-ის :id-ს ამოწმებს: დადებითი მთელი რიცხვი INTEGER-ის ფარგლებში, სხვა შემთხვევაში null.
-const parseId = (value) => {
-  const id = Number(value);
-  return Number.isInteger(id) && id > 0 && id <= MAX_INT ? id : null;
 };
 
 // GET /vocabulary-words?limit=&offset=
@@ -304,20 +299,25 @@ export const updateVocabularyWord = async (req, res, next) => {
 };
 
 // DELETE /vocabulary-words/:id
-// შლის მიმდინარე მომხმარებლის ჩანაწერს ID-ით.
+// შლის მიმდინარე მომხმარებლის ჩანაწერს და მასთან დაკავშირებულ სწავლის სტატუსს ერთ ტრანზაქციაში.
 export const deleteVocabularyWord = async (req, res, next) => {
+  const userId = req.user?.id;
+  if (!userId) {
+    return res.status(401).json({ message: "ავტორიზაცია აუცილებელია" });
+  }
+
+  const id = parseId(req.params?.id);
+  if (!id) {
+    return res.status(400).json({ message: "არასწორი სიტყვის id" });
+  }
+
+  let client;
   try {
-    const userId = req.user?.id;
-    if (!userId) {
-      return res.status(401).json({ message: "ავტორიზაცია აუცილებელია" });
-    }
+    client = await pool.connect();
+    await client.query("BEGIN");
 
-    const id = parseId(req.params?.id);
-    if (!id) {
-      return res.status(400).json({ message: "არასწორი სიტყვის id" });
-    }
-
-    const result = await pool.query(
+    // ჯერ ვშლით სიტყვას; თუ ჩანაწერი ამ მომხმარებელს არ ეკუთვნის ან არ არსებობს, ვაუქმებთ ტრანზაქციას.
+    const result = await client.query(
       `DELETE FROM vocabulary_words
        WHERE id = $1 AND user_id = $2
        RETURNING id`,
@@ -325,11 +325,25 @@ export const deleteVocabularyWord = async (req, res, next) => {
     );
 
     if (result.rowCount === 0) {
+      await client.query("ROLLBACK");
       return res.status(404).json({ message: "სიტყვა ვერ მოიძებნა" });
     }
 
+    // იმავე ტრანზაქციაში ვშლით user_word_status ჩანაწერსაც, რომ წაშლილი სიტყვის სტატუსი არ დარჩეს.
+    await deleteUserWordStatus({
+      userId,
+      wordId: id,
+      source: "vocabulary",
+      client,
+    });
+
+    await client.query("COMMIT");
     return res.status(200).json({ message: "სიტყვა წაიშალა" });
   } catch (err) {
+    // ROLLBACK-ის შეცდომა იგნორდება, რომ next-ს თავდაპირველი შეცდომა გადაეცეს.
+    if (client) await client.query("ROLLBACK").catch(() => {});
     return next(err);
+  } finally {
+    client?.release();
   }
 };
