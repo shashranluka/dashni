@@ -60,9 +60,10 @@ jobs:
         working-directory: backend
         run: npm ci
 
-      # backend-ს ჯერ არც lint აქვს და არც build. სანამ ისინი დაემატება,
-      # მინიმუმ სინტაქსურ შეცდომას ვიჭერთ — ასეთი ფაილი პროდაქშენში
-      # კონტეინერის გაშვებისთანავე ჩავარდებოდა.
+      - name: Lint
+        working-directory: backend
+        run: npm run lint
+
       - name: Syntax check
         working-directory: backend
         run: |
