@@ -109,6 +109,7 @@ jobs:
             echo "Writing backend env..."
             printf "%s" "${{ secrets.ENV_MAIN_BACKEND }}" > .env-main-backend
       
+            # docker-compose.yml-თან თავსებადობისთვის რჩება (VITE_* ცვლადები build-ის დროს იკერება ფაილებში).
             echo "Writing frontend env..."
             printf "%s" "${{ secrets.ENV_MAIN_FRONTEND }}" > .env-main-frontend
       
@@ -187,6 +188,20 @@ jobs:
 
       - name: Verify site and API
         run: .github/scripts/verify-site.sh https://dashni.dosh.ge
+
+      - name: Clean up uploaded archives and old images
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USER }}
+          key: ${{ secrets.KEY }}
+          port: ${{ secrets.PORT }}
+          script: |
+            set -e
+            # არქივები უკვე ჩატვირთულია Docker-ში; წაშლა სერვერზე დისკის შევსებას აგვარიდებს.
+            rm -f ${{ env.DEPLOY_PATH }}/images/backend.tar.gz ${{ env.DEPLOY_PATH }}/images/frontend.tar.gz
+            # ვშლით მხოლოდ 14 დღეზე ძველ გამოუყენებელ image-ებს (მიმდინარე და ბოლო ვერსიები rollback-ისთვის რჩება).
+            docker image prune -af --filter "until=336h"
 
       - name: Deployment summary
         if: always()

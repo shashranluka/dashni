@@ -1,27 +1,19 @@
 FROM node:20-alpine
 
-# Set working directory
 WORKDIR /app
 
-# Copy package files
+# package-lock-ის ზუსტი დაცვით მხოლოდ production დამოკიდებულებების ინსტალაცია.
 COPY package*.json ./
+RUN npm ci --omit=dev
 
-# Install dependencies
-RUN npm install --production
+COPY --chown=node:node . .
 
-# Copy application files
-# COPY server.js ./
-# COPY controllers ./controllers
-# COPY routes ./routes
-# COPY middleware ./middleware
-COPY . .
-
-
-# Expose port
 EXPOSE 8800
 
 # ცხადად ვაფიქსირებთ: შეცდომის დეტალები გარეთ არ უნდა გავიდეს.
 ENV NODE_ENV=production
 
-# Start application
+# არა-root მომხმარებლით გაშვება უსაფრთხოებისთვის (node:20-alpine-ში უკვე არსებობს).
+USER node
+
 CMD ["node", "server.js"]
