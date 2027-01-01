@@ -14,6 +14,8 @@ import textsRoute from "./routes/texts.route.js";
 const app = express();
 dotenv.config();
 
+// Express-ის ვერსია პასუხის სათაურებში არ გამჟღავნდეს.
+app.disable("x-powered-by");
 app.set('trust proxy', 1);
 
 const { Pool } = pg;
@@ -37,12 +39,29 @@ pool.query('SELECT 1')
   .then(() => console.log('Connected to PostgreSQL!'))
   .catch(err => console.error('PostgreSQL connection error:', err));
 
+// ALLOWED_ORIGINS შეიძლება იყოს მძიმით გამოყოფილი სია (მაგ. "http://localhost:5173,https://staging.dosh.ge").
+const allowedOrigins = [
+  ...new Set([
+    ...(process.env.ALLOWED_ORIGINS || "http://localhost:5173")
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+    "https://dashni.dosh.ge",
+  ]),
+];
+
+// უსაფრთხოების საბაზისო HTTP სათაურები API-ს ყველა პასუხზე.
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Cross-Origin-Resource-Policy", "same-site");
+  next();
+});
+
 // Middleware
 app.use(cors({
-  origin: [
-    process.env.ALLOWED_ORIGINS || 'http://localhost:5173',
-    'https://dashni.dosh.ge'
-  ],
+  origin: allowedOrigins,
   credentials: true
 }));
 app.use(express.json({ limit: "10mb" }));
