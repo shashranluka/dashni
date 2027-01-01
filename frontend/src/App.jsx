@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
 import ErrorBoundary from "./components/ErrorBoundary/ErrorBoundary";
 import Navbar from "./components/navbar/Navbar";
@@ -34,8 +34,33 @@ const VillageGame = lazy(() =>
 
 const PAGE_LOADING_FALLBACK = <p style={{ padding: 40, textAlign: "center" }}>იტვირთება…</p>;
 
+// თითოეული მარშრუტის ბრაუზერის ჩანართის სათაური (SEO და ხელმისაწვდომობისთვის).
+const SITE_TITLE = "დაშნი";
+const PAGE_TITLES = {
+  "/": SITE_TITLE,
+  "/tale-from-ada": `ადას მიერ მოყოლილი ზღაპარი — ${SITE_TITLE}`,
+  "/tusheti-construction": `თუშეთში სახლის აშენება — ${SITE_TITLE}`,
+  "/village-game": `თამაში: სიტყვები სოფელში — ${SITE_TITLE}`,
+  "/lexicon-search": `ლექსიკონებში ძიება — ${SITE_TITLE}`,
+  "/poligon": `პოლიგონი — ${SITE_TITLE}`,
+  "/sentences": `წინადადებები — ${SITE_TITLE}`,
+  "/login": `შესვლა — ${SITE_TITLE}`,
+  "/register": `რეგისტრაცია — ${SITE_TITLE}`,
+  "/my-words": `ჩემი სიტყვები — ${SITE_TITLE}`,
+  "/add-words": `სიტყვების დამატება — ${SITE_TITLE}`,
+  "/my-texts": `ჩემი ტექსტები — ${SITE_TITLE}`,
+  "/add-texts": `ტექსტების დამატება — ${SITE_TITLE}`,
+  "/editor-page": `ზღაპრის რედაქტირება — ${SITE_TITLE}`,
+  "/add-lexicons": `ლექსიკონების დამატება — ${SITE_TITLE}`,
+  "/admin": `ადმინ პანელი — ${SITE_TITLE}`,
+};
+
 function AppContent() {
   const { pathname } = useLocation();
+
+  useEffect(() => {
+    document.title = PAGE_TITLES[pathname] || SITE_TITLE;
+  }, [pathname]);
 
   return (
     <>

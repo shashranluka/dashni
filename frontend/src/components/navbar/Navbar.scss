@@ -73,8 +73,11 @@
         align-items: center;
         gap: 8px;
         padding: 6px 12px;
+        border: none;
         border-radius: 20px;
         background: rgba(240, 240, 240, 0.85);
+        color: #222;
+        font-family: inherit;
         box-shadow: 0 2px 8px rgba(0,0,0,0.04);
         cursor: pointer;
         transition: background 0.2s, box-shadow 0.2s;
