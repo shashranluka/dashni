@@ -5,8 +5,8 @@ import { useAuth } from "../../hooks/useAuth";
 import { exportCSV } from "../../utils/exportCsv";
 import "./AdminPage.scss";
 
-// ადმინ პანელი — ყველა მომხმარებლის სია is_active toggle-ითა და role dropdown-ით.
-// ადმინს შეუძლია ნებისმიერი მომხმარებლის გააქტიურება და როლის შეცვლა,
+// ადმინ პანელი — ყველა მომხმარებლის სია is_active, is_private_contributor toggle-ებითა და role dropdown-ით.
+// ადმინს შეუძლია ნებისმიერი მომხმარებლის უფლებებისა და როლის შეცვლა,
 // გარდა საკუთარი თავისა (isSelf row-ი გათიშულია).
 const AdminPage = () => {
   const [users, setUsers] = useState([]);
@@ -36,6 +36,17 @@ const AdminPage = () => {
     );
   };
 
+  // ადგილობრივად ცვლის is_private_contributor checkbox-ის მნიშვნელობას სერვერზე გაგზავნამდე.
+  const togglePrivateContributor = (userId) => {
+    setUsers((prev) =>
+      prev.map((u) =>
+        u.id === userId
+          ? { ...u, is_private_contributor: !u.is_private_contributor }
+          : u
+      )
+    );
+  };
+
   // ადგილობრივად ცვლის role dropdown-ის მნიშვნელობას სერვერზე გაგზავნამდე.
   const changeRole = (userId, newRole) => {
     setUsers((prev) =>
@@ -44,14 +55,15 @@ const AdminPage = () => {
   };
 
   // შენახვის ღილაკის handler — PATCH-ს უგზავნის სერვერს კონკრეტული მომხმარებლის
-  // მიმდინარე is_active და role მნიშვნელობებს.
+  // მიმდინარე is_active, is_private_contributor და role მნიშვნელობებს.
   // წარმატების შემთხვევაში state-ს სერვერის პასუხით ანახლებს (single source of truth).
   // შეცდომის შემთხვევაში alert-ს ასახავს სერვერის შეტყობინებით.
   const save = async (user) => {
     setSaving((prev) => ({ ...prev, [user.id]: true }));
     try {
       const res = await newRequest.patch(`/auth/users/${user.id}/permissions`, {
-        is_active: user.is_active,
+        is_active: !!user.is_active,
+        is_private_contributor: !!user.is_private_contributor,
         role: user.role,
       });
       // სერვერის დაბრუნებული განახლებული ობიექტით ვანაცვლებთ ძველ row-ს.
@@ -77,6 +89,9 @@ const AdminPage = () => {
             <th>მომხმარებელი</th>
             <th>ელ-ფოსტა</th>
             <th>აქტიური</th>
+            <th title="პირადი სიტყვების, ლექსიკონისა და ტექსტების დამატების უფლება">
+              პირადი სიტყვები
+            </th>
             <th>როლი</th>
             <th>შენახვა</th>
           </tr>
@@ -95,6 +110,15 @@ const AdminPage = () => {
                     checked={!!user.is_active}
                     disabled={isSelf}
                     onChange={() => toggleActive(user.id)}
+                  />
+                </td>
+                <td>
+                  <input
+                    type="checkbox"
+                    checked={!!user.is_private_contributor}
+                    disabled={isSelf}
+                    aria-label={`${user.username} — პირადი სიტყვების უფლება`}
+                    onChange={() => togglePrivateContributor(user.id)}
                   />
                 </td>
                 <td>
