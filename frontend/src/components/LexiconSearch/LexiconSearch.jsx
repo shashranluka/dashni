@@ -9,8 +9,8 @@ import { isPrivateContributorUser } from "../../utils/roles";
 const LEXICON_OPTIONS = [
   { value: "", label: "ყველა" },
   { value: "სიტყვანი", label: "სიტყვანი" },
-  { value: "ქართ-თუშ_ლექსიკონი", label: "ქართ-თუშ" },
-  { value: "თუშ-ქართ_ლექსიკონი", label: "თუშ-ქართ" },
+  { value: "ქართ-თუშ", label: "ქართ-თუშ" },
+  { value: "თუშ-ქართ", label: "თუშ-ქართ" },
 ];
 
 function LexiconSearch() {
