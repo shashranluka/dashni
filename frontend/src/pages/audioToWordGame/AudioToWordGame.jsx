@@ -35,8 +35,6 @@ function AudioToWordGame() {
         // თავიდან ავტომატურად აირჩიოს პირველი სეგმენტი
         const firstSegment = response?.data?.segments?.[0] ?? null;
         setSelectedSegment(firstSegment);
-
-        console.log("Fetched audio data:", response.data);
         setLoading(false);
       } catch (err) {
         setError(err.message);
@@ -68,7 +66,6 @@ function AudioToWordGame() {
     fetchSavedWordStatus();
   }, []);
 
-  console.log("wordStatus:", wordStatus);
   const normalizeWord = (value = "") =>
     value
       .toString()
@@ -114,9 +111,6 @@ function AudioToWordGame() {
       )
       .filter(Boolean);
   }, [selectedSegment?.text]);
-
-  console.log("Selected segment:", selectedSegment);
-  console.log("Words for game:", wordsForGame);
 
   if (loading) return <div>Loading...</div>;
   if (error) return <div>Error: {error}</div>;

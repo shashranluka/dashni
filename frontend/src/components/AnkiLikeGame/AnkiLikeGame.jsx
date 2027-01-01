@@ -77,7 +77,6 @@ function AnkiLikeGame({ words, direction = "translation-to-word", onSaved }) {
         learned_words: learnedWordsWithSource,
         needs_learning_words: needsWordsWithSource,
       });
-      console.log("Word status saved successfully");
 
       setSaveSuccess(true);
       if (typeof onSaved === "function") {

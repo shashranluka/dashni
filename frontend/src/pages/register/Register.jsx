@@ -21,11 +21,8 @@ function Register() {
     setLoading(true);
 
     try {
-      const res = await newRequest.post('auth/register', formData);
-      console.log('წარმატებული რეგისტრაცია:', res.data);
-      
-      // ...existing code...
-      
+      await newRequest.post('auth/register', formData);
+
       alert('რეგისტრაცია წარმატებით დასრულდა!');
       
       // ფორმის გასუფთავება
