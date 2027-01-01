@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /editor-page
+Disallow: /add-lexicons
+Disallow: /my-words
+Disallow: /add-words
+Disallow: /my-texts
+Disallow: /add-texts
+Disallow: /login
+Disallow: /register
+Disallow: /api/
+
+Sitemap: https://dashni.dosh.ge/sitemap.xml
