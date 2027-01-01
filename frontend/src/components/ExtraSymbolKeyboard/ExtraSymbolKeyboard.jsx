@@ -77,7 +77,7 @@ function ExtraSymbolKeyboard({
     if (disabled) return;
     onInsert?.(insertMode === "dosh" ? entry.dosh : entry.seq);
   };
-  console.log(groups);
+
   return (
     <div
       ref={keyboardRootRef}

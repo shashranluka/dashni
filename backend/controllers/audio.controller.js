@@ -3,7 +3,6 @@ import { parseId } from "../utils/parseId.js";
 
 export const getAudioData = async (req, res, next) => {
   try {
-    console.log("Fetching audio segments...");
     const start = Date.now();
 
     // ამოიღე ყველა audio segment
@@ -12,7 +11,6 @@ export const getAudioData = async (req, res, next) => {
     );
 
     const segments = segmentsResult.rows;
-    console.log(`Retrieved ${segments.length} segments`, segments);
 
     // ყველა text-დან სიტყვების ამოღება
     const allTexts = segments.map((s) => s.text).join(" ");
@@ -24,15 +22,12 @@ export const getAudioData = async (req, res, next) => {
       .filter((word) => word.length > 0);
 
     const uniqueWords = [...new Set(allWords)];
-    console.log(`Found ${uniqueWords.length} unique words`);
 
     // words ცხრილიდან თარგმანები
     const wordsResult = await pool.query(
       "SELECT id, the_word, translation FROM words WHERE the_word = ANY($1)",
       [uniqueWords],
     );
-
-    console.log(`Retrieved ${wordsResult.rows.length} translations`);
 
     // ლოგირება
     const dbQueryMs = Date.now() - start;

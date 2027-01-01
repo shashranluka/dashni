@@ -33,7 +33,6 @@ function MyWords() {
     const [isNeedsListOpen, setIsNeedsListOpen] = useState(false);
     const [languageFilter, setLanguageFilter] = useState("all");
     const { confirm: confirmDelete, ConfirmDialog } = useConfirmDelete();
-    console.log("wordStatus in MyWords:", wordStatus);
     useEffect(() => {
         const loadMyWords = async () => {
             setLoading(true);

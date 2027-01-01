@@ -47,7 +47,7 @@ function EditorPage() {
       /* localStorage unavailable */
     }
   };
-  console.log("segments", segments);
+
   const selectedSegment = useMemo(
     () =>
       segments.find(
