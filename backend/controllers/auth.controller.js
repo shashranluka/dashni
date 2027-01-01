@@ -165,7 +165,12 @@ export const login = async (req, res, next) => {
 export const me = (req, res) => res.status(200).json(req.user);
 
 export const logout = async (req, res) => {
-  await logAuth('logout', { userAgent: req.headers['user-agent'] });
+  // checkAuth-მა თუ აქტიური მომხმარებელი ამოიცნო, ჟურნალში მისი id და email-იც ჩაიწერება.
+  await logAuth('logout', {
+    user_id: req.user?.id ?? null,
+    email: req.user?.email ?? null,
+    userAgent: req.headers['user-agent'],
+  });
   res
     .clearCookie("accessToken", {
       httpOnly: true,

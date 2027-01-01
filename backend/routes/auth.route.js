@@ -1,7 +1,7 @@
 import express from "express";
 import { register, login, logout, me } from "../controllers/auth.controller.js";
 import { getUsers, updateUserPermissions } from "../controllers/users.controller.js";
-import { requireAuth, requireAdmin } from "../middleware/auth.middleware.js";
+import { checkAuth, requireAuth, requireAdmin } from "../middleware/auth.middleware.js";
 import rateLimit from 'express-rate-limit';
 import { logSecurity } from "../services/securityLog.service.js";
 
@@ -36,7 +36,8 @@ const registerLimiter = rateLimit({
 
 router.post("/register", registerLimiter, register);
 router.post("/login", loginLimiter, login);
-router.post("/logout", logout);
+// checkAuth არ ბლოკავს ვადაგასულ/არარსებულ ტოკენს, მაგრამ აქტიურ სესიაზე req.user-ს ავსებს auth_log-ისთვის.
+router.post("/logout", checkAuth, logout);
 router.get("/me", requireAuth, me);
 router.get("/users", requireAuth, requireAdmin, getUsers);
 router.patch("/users/:id/permissions", requireAuth, requireAdmin, updateUserPermissions);

@@ -98,6 +98,19 @@ describe("ავტორიზაცია", () => {
       assert.equal((await login({}, "10.2.1.1")).status, 429);
       assert.equal((await login({}, "10.2.1.2")).status, 401);
     });
+
+    test("გასვლა auth_log-ში user_id-სა და email-ს ინახავს, სტუმარზეც 200-ს აბრუნებს", async () => {
+      const user = await app.createUser("logout-user");
+      assert.equal((await app.request("POST", "/api/auth/logout", { user })).status, 200);
+      const { rows } = await app.db.query(
+        "SELECT user_id, email FROM auth_log WHERE event_type = 'logout' AND user_id = $1",
+        [user.id],
+      );
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].email, user.email);
+
+      assert.equal((await app.request("POST", "/api/auth/logout")).status, 200);
+    });
   });
 
   describe("უფლებები", () => {
