@@ -8,6 +8,7 @@
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+CREATE EXTENSION IF NOT EXISTS "pg_trgm";
 
 -- მომხმარებლები. role: user, editor ან admin. is_private_contributor პირად სიტყვებს, ლექსიკონსა და ტექსტებს უშვებს.
 CREATE TABLE IF NOT EXISTS users (
@@ -56,6 +57,7 @@ CREATE TABLE IF NOT EXISTS lexicons (
 
 CREATE INDEX IF NOT EXISTS idx_lexicons_name ON lexicons(lexicon_name);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_lexicons_text_name ON lexicons(text, lexicon_name);
+CREATE INDEX IF NOT EXISTS idx_lexicons_text_trgm ON lexicons USING GIN (text gin_trgm_ops);
 
 -- მომხმარებლის პირადი სიტყვები.
 CREATE TABLE IF NOT EXISTS private_words (

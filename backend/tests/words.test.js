@@ -187,5 +187,33 @@ describe("სიტყვები", () => {
         assert.equal(res.status, 400, badId);
       }
     });
+
+    test("ძებნაში % და _ სიმბოლოები wildcard-ად არ მოქმედებს", async () => {
+      const wildcard = await app.request("GET", `/api/lexicons/search?q=${encodeURIComponent("%")}`, { ip: "10.3.0.1" });
+      assert.equal(wildcard.status, 200);
+      assert.equal(wildcard.json.count, 0);
+
+      const tooLong = await app.request("GET", `/api/lexicons/search?q=${"ა".repeat(201)}`, { ip: "10.3.0.1" });
+      assert.equal(tooLong.status, 400);
+    });
+
+    test("ძებნის rate limit წუთში მე-61 მოთხოვნას ბლოკავს, სხვა IP-ს — არა", async () => {
+      for (let i = 1; i <= 60; i += 1) {
+        const res = await app.request("GET", `/api/lexicons/search?q=${encodeURIComponent("ცხენი")}`, { ip: "10.3.1.1" });
+        assert.equal(res.status, 200, `მოთხოვნა ${i}`);
+      }
+      const blocked = await app.request("GET", `/api/lexicons/search?q=${encodeURIComponent("ცხენი")}`, { ip: "10.3.1.1" });
+      assert.equal(blocked.status, 429);
+
+      const otherIp = await app.request("GET", `/api/lexicons/search?q=${encodeURIComponent("ცხენი")}`, { ip: "10.3.1.2" });
+      assert.equal(otherIp.status, 200);
+    });
+
+    test("bulk ლექსიკონის დამატება 20000-ზე მეტ ჩანაწერზე 400-ს აბრუნებს", async () => {
+      const editor = await app.createUser("lexicon-bulk-cap", { role: "editor" });
+      const rows = Array.from({ length: 20001 }, () => ({ text: "ა", lexicon_name: "ბ" }));
+      const res = await app.request("POST", "/api/lexicons/bulk", { user: editor, body: { rows } });
+      assert.equal(res.status, 400);
+    });
   });
 });

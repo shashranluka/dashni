@@ -2,6 +2,12 @@ import { pool } from "../server.js";
 import { parseId } from "../utils/parseId.js";
 
 const CHUNK_SIZE = 800;
+// ერთ მოთხოვნაში ჩანაწერების ზედა ზღვარი, რომ ერთმა ტრანზაქციამ ბაზა დიდხანს არ დაბლოკოს.
+const MAX_BULK_ROWS = 20000;
+const MAX_QUERY_LENGTH = 200;
+
+// ILIKE-ის სპეციალური სიმბოლოების (\, %, _) ეკრანირება, რომ მომხმარებლის "%" ყველა ჩანაწერს არ დაემთხვეს.
+const escapeLike = (value) => value.replace(/[\\%_]/g, "\\$&");
 
 /**
  * updateLexiconShowToUsers
@@ -110,6 +116,11 @@ export const bulkInsertLexicons = async (req, res, next) => {
   if (!Array.isArray(sourceRows) || sourceRows.length === 0) {
     return res.status(400).json({ message: "rows array is required" });
   }
+  if (sourceRows.length > MAX_BULK_ROWS) {
+    return res.status(400).json({
+      message: `ერთ ჯერზე მაქსიმუმ ${MAX_BULK_ROWS} ჩანაწერის დამატებაა შესაძლებელი`,
+    });
+  }
 
   const preparedRows = normalizeRows(sourceRows);
   const skipped = sourceRows.length - preparedRows.length;
@@ -186,17 +197,21 @@ export const bulkInsertLexicons = async (req, res, next) => {
 export const searchLexicons = async (req, res, next) => {
   try {
     const queryText = (req.query?.q ?? "").toString();
-    if (queryText.length === 0) {
+    if (queryText.trim().length === 0) {
       return res.status(400).json({ message: "q query parameter is required" });
+    }
+    if (queryText.length > MAX_QUERY_LENGTH) {
+      return res.status(400).json({ message: `ძიების ტექსტი მაქსიმუმ ${MAX_QUERY_LENGTH} სიმბოლოა` });
     }
 
     const lexiconName = req.query?.lexicon_name;
-    const likePattern = `%${queryText}%`;
+    // %, _ და \ ეკრანირებულია, რომ ძიებაში ჩვეულებრივ სიმბოლოებად მოიძებნოს და არა SQL wildcard-ად.
+    const likePattern = `%${escapeLike(queryText)}%`;
     // admin + fromAdmin=true => ყველა ჩანაწერი, სხვაგან მხოლოდ show_to_users=true
     const isAdmin = req.user && req.user.role === "admin";
     const fromAdmin = req.query?.fromAdmin === "true";
 
-    let sql = `SELECT id, text, lexicon_name, show_to_users, created_at, updated_at FROM lexicons WHERE text ILIKE $1`;
+    let sql = `SELECT id, text, lexicon_name, show_to_users, created_at, updated_at FROM lexicons WHERE text ILIKE $1 ESCAPE '\\'`;
     const params = [likePattern];
     if (lexiconName) {
       sql += ' AND lexicon_name = $2';

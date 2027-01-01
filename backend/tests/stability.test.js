@@ -57,6 +57,15 @@ describe("მდგრადობა", () => {
   });
 
   describe("მოთხოვნის წაკითხვა", () => {
+    test("პასუხებში უსაფრთხოების სათაურებია და X-Powered-By დამალულია", async () => {
+      const res = await app.request("GET", "/health");
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get("x-powered-by"), null);
+      assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+      assert.equal(res.headers.get("x-frame-options"), "DENY");
+      assert.equal(res.headers.get("referrer-policy"), "no-referrer");
+    });
+
     test("დაზიანებული JSON 400-ს აბრუნებს", async () => {
       assert.equal((await app.request("POST", "/api/auth/logout", { raw: '{"a":' })).status, 400);
     });
